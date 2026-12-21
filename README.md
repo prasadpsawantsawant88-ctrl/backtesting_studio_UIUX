@@ -69,3 +69,9 @@ Only the entry checks use generated daily prices. Performance figures reuse samp
 ### Phase 2F — Individual results
 
 The four overview metrics open the corresponding analysis. Switch between account value and loss from peak, then expand a trade to inspect fills and signals. Full table and downloads remain available. Trade downloads include the entire selected window. Split examples open on validation to align with the scanner. The replay label identifies the source instrument and strategy for the sample data.
+
+### Phase 2G — Strategy builder
+
+Choose paired rules and select Replace long rules, or edit each condition independently. The last replacement can be undone. The review panel follows edits and links back to each group. Saving creates a library version in this browser. Tracking is separate.
+
+For supported daily rules with a symbol, the two simulated closes use the same indicator evaluator as the dashboard. The separate chart replays a sample. The builder checks rule structure and key parameters only.
