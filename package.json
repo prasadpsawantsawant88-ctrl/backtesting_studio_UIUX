@@ -1,0 +1,30 @@
+{
+  "name": "backtesting-studio-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "5.2.6",
+    "@fontsource/nunito-sans": "5.2.6",
+    "fflate": "^0.8.4",
+    "jspdf": "^4.2.1",
+    "next": "15.5.27",
+    "plotly.js-dist-min": "2.35.2",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "write-excel-file": "^4.1.21"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.0",
+    "@types/react": "19.1.2",
+    "@types/react-dom": "19.1.2",
+    "autoprefixer": "10.4.21",
+    "postcss": "8.5.3",
+    "tailwindcss": "3.4.19",
+    "typescript": "5.8.3"
+  }
+}

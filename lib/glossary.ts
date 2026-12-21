@@ -1,0 +1,32 @@
+// One-line definition, formula in words and unit for every unfamiliar metric (design spec: metric tooltips).
+export const GLOSSARY: Record<string, string> = {
+  'Sharpe Ratio': 'Annualised return divided by annualised volatility of equity, risk-free rate taken as 0. No unit. Very high values often point to overfitting or data problems.',
+  'Sortino Ratio': 'Annualised return divided by downside volatility only (losses below 0). No unit.',
+  'Calmar Ratio': 'Annualised return divided by the maximum drawdown. No unit.',
+  'SQN': 'System Quality Number: average trade return divided by its standard deviation, times the square root of the number of trades. No unit; needs many trades to mean anything.',
+  'Kelly Criterion': 'Theoretical stake fraction from win rate and payoff ratio. A descriptive statistic from this sample, not a sizing recommendation. Unit: fraction.',
+  'Profit Factor': 'Gross profit divided by gross loss over all trades. Above 1 means winners outweighed losers before the sample ends. No unit.',
+  'Expectancy [%]': 'Average expected return per trade, in percent.',
+  'Max. Drawdown [%]': 'Largest fall from an equity peak to a later trough, in percent of the peak.',
+  'Avg. Drawdown [%]': 'Mean of the worst drawdown in each separate drawdown period, in percent.',
+  'Exposure Time [%]': 'Share of bars in which a position was open, in percent.',
+  'Return [%]': 'Total return from starting capital to final equity, after commission and slippage.',
+  'Return (Ann.) [%]': 'Geometric annualised return of the equity curve, in percent per year.',
+  'CAGR [%]': 'Compound annual growth rate over the test window, in percent per year.',
+  'Volatility (Ann.) [%]': 'Annualised volatility of the equity curve, in percent.',
+  'Buy & Hold Return [%]': 'Native close-to-close return of the instrument over the window, before any costs. The executable buy-and-hold reference with the same costs is shown separately.',
+  'Alpha [%]': 'Strategy return minus beta times the instrument\'s own buy-and-hold return (native definition; not measured against a market index).',
+  'Beta': 'Sensitivity of strategy equity to the instrument\'s own returns (native definition; not measured against a market index).',
+  'Win Rate [%]': 'Share of closed trades with a positive net result, in percent.',
+  'Equity Peak [$]': 'Highest account equity reached. Native label shows $; values are in the configured currency.',
+  'Equity Final [$]': 'Account equity at the end of the window. Native label shows $; values are in the configured currency.',
+  'Commissions [$]': 'Total commission paid. Native label shows $; values are in the configured currency.',
+  'Max. Drawdown Duration': 'Longest time from an equity peak until equity set a new peak.',
+  'Avg. Drawdown Duration': 'Average length of drawdown periods.',
+  'Best Trade [%]': 'Best single closed trade, in percent.', 'Worst Trade [%]': 'Worst single closed trade, in percent.', 'Avg. Trade [%]': 'Mean return of closed trades, in percent.',
+  'Max. Trade Duration': 'Longest time a trade was held.', 'Avg. Trade Duration': 'Mean time a trade was held.', 'Exposure': 'Share of time with an open position.',
+  'Start': 'First bar of the evaluated window (warm-up bars excluded).', 'End': 'Last bar of the evaluated window.', 'Duration': 'Length of the evaluated window.',
+  '# Trades': 'Number of completed trades, including a position force-closed at the end of the window.',
+};
+export const naReason = (label: string, nTrades: number) =>
+  nTrades === 0 ? `No trades were made in this window, so ${label} is undefined (not zero).` : `backtesting.py could not compute ${label} for this window (too little data or no variation).`;

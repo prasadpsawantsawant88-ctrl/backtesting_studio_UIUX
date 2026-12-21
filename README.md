@@ -1,0 +1,26 @@
+# Backtesting Studio UI preview
+
+A standalone copy of the original Next.js interface for reviewing navigation, typography and layout. This repository is independent of the Python application. All financial outputs are synthetic examples.
+
+## Deploy on Vercel
+
+Import this repository and select main. Use the repository root and the Next.js preset. Leave the install command, build command and output directory at their defaults. No API keys, environment variables, database or Python process are required.
+
+## Run locally
+
+Use Node 22 or 24 and run `npm ci`, then `npm run dev`. Open [localhost](http://localhost:3000). Run `npm run lint` for TypeScript checks and `npm run build` for a static export in `out/`.
+
+## Review the baseline
+
+1. Open an existing run on the dashboard. Explore its eight tabs and download a report.
+2. Choose an asset in New Backtest. Try one strategy, then a batch. The confirmation starts a simulated job.
+3. Edit a strategy in the builder, save it and reopen it from the library. Compare two saved runs.
+4. Start a Top 100 example, then filter the consolidated table. Try the mobile menu and dark theme.
+
+## Scope
+
+- The 119 presets, indicator catalogue, instruments and bundled company list come from the original project. The sample files contain four single-window runs and one split run generated with its synthetic provider for 2024–25.
+- The browser adapter in `lib/api.ts` replays these examples. Changing a symbol, rule or period does not compute new returns. Indicator additions, validation, progress and the universe scan are illustrative. No live prices, signals or orders are requested.
+- Sample PDF and spreadsheet exports are simplified. Native HTML charts load Bokeh from its CDN. The other charts use the bundled Plotly package.
+- History, watchlists and strategy versions live in browser storage for this origin. Drafts use session storage. Clear site data to restore the seeded examples. Different preview URLs have separate storage.
+- The older universe run URL forwards to the current universe page. The results grid is constrained to the viewport on narrow screens.

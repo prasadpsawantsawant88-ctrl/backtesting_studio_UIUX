@@ -1,0 +1,55 @@
+'use client';
+import { useEffect, useMemo, useState } from 'react';
+import { Banner, Button, Card, Chip, Empty, LegendChip, Section } from '@/components/ui';
+import { DataTable } from '@/components/DataTable';
+import { ChartFrame, Plot, lineTrace, useTokens } from '@/components/Plot';
+import { api } from '@/lib/api';
+import { useApp } from '@/lib/state';
+import { dateOnly, rate, ratio, ret, signClass } from '@/lib/format';
+
+export default function Compare() {
+  const { toast } = useApp(); const t = useTokens();
+  const [list, setList] = useState<any[]>([]); const [sel, setSel] = useState<string[]>([]);
+  const [table, setTable] = useState<any>(null); const [curves, setCurves] = useState<{ id: string; name: string; label: string; eq: { date: string; equity: number }[] }[]>([]);
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  useEffect(() => { api('/api/backtests').then(l => setList(l.filter((x: any) => x.status === 'done'))).catch(() => {}); }, []);
+  const toggle = (id: string) => setSel(s => (s.includes(id) ? s.filter(x => x !== id) : s.length >= 6 ? s : [...s, id]));
+  const go = async () => {
+    try {
+      setTable(await api('/api/backtests/compare', { method: 'POST', body: { ids: sel } }));
+      const res = await Promise.all(sel.map(id => api(`/api/backtests/${id}/results`)));
+      setCurves(res.flatMap((r: any) => r.runs.map((run: any) => ({ id: r.id, name: r.strategy.name, label: run.label, eq: run.equity }))));
+    } catch (e: any) { toast(e.message, 'error'); }
+  };
+  const palette = ['cmp1', 'cmp2', 'cmp3', 'cmp4', 'cmp5', 'cmp6'].map((k, i) => t[k] ?? ['#2f6fb0', '#c4682c', '#2e8b6a', '#8a5aa8', '#b08a1e', '#5b6b7b'][i]);
+  const traces = useMemo(() => (!t.grid ? [] : curves.map((c, i) => lineTrace(c.eq.map(p => p.date), c.eq.map(p => p.equity), palette[i % 6], { name: `${c.name} (${c.label})`, hover: '₹%{y:,.0f}', hidden: hidden[c.id + c.label] }))), [curves, t, hidden]);
+  const names = Object.fromEntries(list.map(l => [l.id, `${l.name} on ${l.instrument}`]));
+  return (
+    <Card><div className="p-4 lg:pl-[22px] lg:pr-[56px] grid gap-5">
+      <Banner kind="warn">This table ranks nothing and picks no winner. Choosing the best of several backtests on the same period inflates apparent performance; use a validation window to choose and look at the test window once.</Banner>
+      <Section title="Choose up to 6 saved backtests" />
+      {list.length === 0 ? <Empty icon="compare" text="Run at least two backtests to compare them." /> : <>
+        <div className="flex flex-wrap gap-2">{list.map(l => <Chip key={l.id} active={sel.includes(l.id)} onClick={() => toggle(l.id)}>{l.name} · {l.instrument} · {dateOnly(l.created_at)}</Chip>)}</div>
+        <div><Button variant="primary" disabled={sel.length < 2} why="Select at least two backtests." onClick={go}>Compare</Button></div></>}
+      {table && <>
+        <DataTable caption="Comparison of saved backtests (unranked)" rows={table.rows} pageSizes={[25, 50]} rowKey={(r: any, i) => r.id + r.window + i}
+          cols={[{ key: 'strategy', label: 'Strategy', render: (r: any) => names[r.id] ?? r.strategy }, { key: 'window', label: 'Window' }, { key: 'start', label: 'Period', render: (r: any) => `${r.start} to ${r.end}` },
+            { key: 'total_return_pct', label: 'Return', align: 'right', render: (r: any) => <span className={signClass(r.total_return_pct)}>{ret(r.total_return_pct)}</span> },
+            { key: 'cagr_pct', label: 'CAGR', align: 'right', render: (r: any) => ret(r.cagr_pct) }, { key: 'sharpe', label: 'Sharpe', align: 'right', render: (r: any) => ratio(r.sharpe) },
+            { key: 'max_drawdown_pct', label: 'Max drawdown', align: 'right', render: (r: any) => ret(r.max_drawdown_pct) }, { key: 'n_trades', label: 'Trades', align: 'right' },
+            { key: 'profit_factor', label: 'Profit factor', align: 'right', render: (r: any) => ratio(r.profit_factor) }, { key: 'exposure_pct', label: 'Exposure', align: 'right', render: (r: any) => rate(r.exposure_pct) },
+            { key: 'fees_inr', label: 'Fees', align: 'right', render: (r: any) => (r.fees_inr == null ? 'n/a' : Math.round(r.fees_inr).toLocaleString('en-IN')) },
+            { key: 'benchmark_return_pct', label: 'Benchmark', align: 'right', render: (r: any) => (r.benchmark_return_pct == null ? 'n/a' : ret(r.benchmark_return_pct)) },
+            { key: 'buy_hold_executable_pct', label: 'Buy and hold', align: 'right', render: (r: any) => ret(r.buy_hold_executable_pct) },
+            { key: 'return_at_2x_costs_pct', label: 'Return at 2x costs', align: 'right', render: (r: any) => (r.return_at_2x_costs_pct == null ? 'n/a' : ret(r.return_at_2x_costs_pct)) }]} />
+        <p className="text-chip text-muted">{table.note}</p>
+        <Section title="Equity curves" />
+        <div className="flex flex-wrap gap-[7px]">{curves.map((c, i) => <LegendChip key={c.id + c.label} color={palette[i % 6]} label={`${c.name} (${c.label})`} off={hidden[c.id + c.label]} onClick={() => setHidden(h => ({ ...h, [c.id + c.label]: !h[c.id + c.label] }))} />)}</div>
+        <ChartFrame caption="Equity curves" columns={['Series', 'Final equity']} rows={curves.map(c => [`${c.name} (${c.label})`, Math.round(c.eq[c.eq.length - 1].equity).toLocaleString('en-IN')])}>
+          <Plot data={traces} height={340} layout={{ showlegend: false, yaxis: { tickprefix: '₹', tickformat: ',.0f' } }} />
+        </ChartFrame>
+        <p className="text-chip text-muted">Curves from different periods are not directly comparable; each starts at its own starting capital.</p>
+      </>}
+    </div></Card>
+  );
+}

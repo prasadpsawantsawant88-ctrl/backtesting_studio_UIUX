@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root, :root[data-theme="light"] {
+  --frame:#e4e4e4; --surface:#ffffff; --canvas:#fafafa; --border:#ececec; --grid:#efefef;
+  --text:#222222; --text-body:#333333; --muted:#9b9b9b; --icon:#8a8a8a;
+  --navy:#1f2b6b; --nav-active-bg:#e5edfa; --tab-underline:#b5b8d0;
+  --primary:#3441b2; --tooltip:#444444; --on-primary:#ffffff;
+  --coral:#f87261; --yellow:#fdc356; --ink:#3a3a5c; --sage:#8cbf9f; --plum:#8f3d8d; --blue:#207e9f;
+  --teal-line:#0e5a6a; --red-line:#ad1226;
+  --gain:#12805c; --loss:#ad1226; --warn-text:#a86b00; --benchmark:#8a93a6;
+  --float-shadow: 0 6px 20px rgba(34,34,34,0.12);
+}
+:root[data-theme="dark"] {
+  --frame:#0a0c17; --surface:#171b2e; --canvas:#101322; --border:#2a3050; --grid:#232842;
+  --text:#eceef6; --text-body:#c3c8d8; --muted:#8087a0; --icon:#8087a0;
+  --navy:#b9c4ff; --nav-active-bg:#232a52; --tab-underline:#5a64a8;
+  --primary:#6f7df0; --tooltip:#3a4060; --on-primary:#0d1020;
+  --coral:#f98a7c; --yellow:#fdcf78; --ink:#6b6b95; --sage:#a0cdb1; --plum:#a85aa6; --blue:#3c97b8;
+  --teal-line:#4fc3cf; --red-line:#f0707f;
+  --gain:#3fc08f; --loss:#f0707f; --warn-text:#e0a93b; --benchmark:#8a93a6;
+  --float-shadow: 0 6px 20px rgba(0,0,0,0.4);
+}
+html { -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--frame); color: var(--text-body); font: 400 13.5px/20px "Nunito Sans", Mulish, "Segoe UI", system-ui, sans-serif; }
+@media (min-width: 1024px) { body { padding: 33px 34px 13px 33px; } }
+.num, td.num, th.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+button { font: inherit; }
+::selection { background: var(--nav-active-bg); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.skeleton { background: var(--border); border-radius: 4px; animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .5; } }
+.js-plotly-plot .plotly .modebar { right: 6px !important; }
+.hairline-x { margin-left: 50px; margin-right: 22px; border-top: 1px solid var(--border); }
+@media (max-width: 1023px) { .hairline-x { margin-left: 16px; margin-right: 16px; } }
