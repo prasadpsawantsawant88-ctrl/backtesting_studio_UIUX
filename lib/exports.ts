@@ -16,9 +16,13 @@ export async function report(path: string) {
         type: 'application/json',
       });
     rows = run.trades;
-  } else if (area === 'universe')
+  } else if (area === 'universe') {
     rows = (await api('/api/universe/runs/' + key + '/results')).rows;
-  else
+    if (q.has('ids')) {
+      const matches = new Map(rows.map(row => [row.backtest_id, row]));
+      rows = q.get('ids')!.split(',').flatMap(id => matches.get(id) ?? []);
+    }
+  } else
     rows = (await api('/api/batches/' + id)).items.flatMap((t: Row) =>
       Object.values(t.windows).map((w) => ({
         strategy: t.name,

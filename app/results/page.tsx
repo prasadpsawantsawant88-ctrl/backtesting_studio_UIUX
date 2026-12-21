@@ -31,7 +31,7 @@ function Inner() {
     {batch && <div><Link className="text-primary underline" href={`/batch/?id=${batch}`}>← Back to batch results</Link></div>}
     <nav aria-label="Run actions" className="px-4 pt-3 flex flex-wrap gap-4 text-primary text-base13 [&>a]:underline">
       <TrackButton id={res.id} scan={params.get("scan")||""} canTrack={res.strategy.timeframe==="1d"&&supported(res.strategy)}/>
-      {params.get('compare')&&<Link href={'/compare/?ids='+encodeURIComponent(params.get('compare')!)}>Back to comparison</Link>}
+      {params.get('compare')&&<Link href={'/compare/?ids='+encodeURIComponent(params.get('compare')!)+(params.get('scan')?'&scan='+encodeURIComponent(params.get('scan')!):'')}>Back to comparison</Link>}
       {params.get('scan')&&<Link href={'/universe/?run='+encodeURIComponent(params.get('scan')!)}>Back to scan</Link>}
       <Link href="/saved/">Run history</Link>
       <Link href={'/compare/?ids='+encodeURIComponent(res.id)}>Compare this run</Link>

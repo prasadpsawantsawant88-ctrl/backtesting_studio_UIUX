@@ -20,11 +20,13 @@ export default function Compare() {
     try{localStorage.setItem('preview.comparisons',JSON.stringify(groups));setSaved(groups)}
     catch{toast('Browser storage is full.','error')}
   }
+  const [scan,setScan]=useState('');
   const [search,setSearch]=useState('');
   const visible=list.filter(l=>sel.includes(l.id)||(l.name+' '+l.instrument).toLowerCase().includes(search.trim().toLowerCase()));
   useEffect(()=>{
     if(!list.length)return;
     const restore=()=>{
+      setScan(new URLSearchParams(location.search).get('scan')||'');
       const keys=new URLSearchParams(location.search).get('ids')?.split(',')??[];
       const ids=Array.from(new Set(keys.filter(key=>list.some(l=>l.id===key)))).slice(0,6);
       setSel(ids);setTable(null);setCurves([]);
@@ -36,7 +38,7 @@ export default function Compare() {
   const toggle=(id:string)=>{
     if(!sel.includes(id)&&sel.length===6){toast('Select up to six runs.','error');return}
     const ids=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id];
-    history.replaceState(null,'',ids.length?'/compare/?ids='+ids.join(','):'/compare/');
+    history.replaceState(null,'','/compare/?ids='+ids.join(',')+(scan?'&scan='+encodeURIComponent(scan):''));
     setTable(null);setCurves([]);setSel(ids);
   };
   const go = async (ids:string[]) => {
@@ -51,6 +53,7 @@ export default function Compare() {
   const names = Object.fromEntries(list.map(l => [l.id, `${l.name} on ${l.instrument}`]));
   return (
     <Card><div className="p-4 lg:pl-[22px] lg:pr-[56px] grid grid-cols-1 gap-5">
+      {scan&&<Link className="text-primary underline" href={"/universe/?run="+encodeURIComponent(scan)}>Back to scan</Link>}
       <Banner kind="warn">This table ranks nothing and picks no winner. Choosing the best of several backtests on the same period inflates apparent performance; use a validation window to choose and look at the test window once.</Banner>
       {saved.length>0&&<section className="grid gap-2"><h2 className="text-section font-semibold">Saved comparisons</h2>
       {saved.map(group=><div key={group.join(',')} className="flex gap-3 items-center flex-wrap">
@@ -66,7 +69,7 @@ export default function Compare() {
       {table && <>
         <div><Button disabled={saved.some(group=>group.join()===sel.join())} onClick={()=>saveGroups([sel,...saved])}>{saved.some(group=>group.join()===sel.join())?'Comparison saved':'Save comparison'}</Button></div>
         <DataTable caption="Comparison of saved backtests (unranked)" rows={table.rows} pageSizes={[25, 50]} rowKey={(r: any, i) => r.id + r.window + i}
-          cols={[{ key: 'strategy', label: 'Strategy', render: (r: any) => <Link className="text-primary underline" href={`/results/?id=${r.id}&compare=${sel.join(',')}`}>{names[r.id] ?? r.strategy}</Link> }, { key: 'window', label: 'Window' }, { key: 'start', label: 'Period', render: (r: any) => `${r.start} to ${r.end}` },
+          cols={[{ key: 'strategy', label: 'Strategy', render: (r: any) => <Link className="text-primary underline" href={`/results/?id=${r.id}&compare=${sel.join(',')}${scan?'&scan='+encodeURIComponent(scan):''}`}>{names[r.id] ?? r.strategy}</Link> }, { key: 'window', label: 'Window' }, { key: 'start', label: 'Period', render: (r: any) => `${r.start} to ${r.end}` },
             { key: 'total_return_pct', label: 'Return', align: 'right', render: (r: any) => <span className={signClass(r.total_return_pct)}>{ret(r.total_return_pct)}</span> },
             { key: 'cagr_pct', label: 'CAGR', align: 'right', render: (r: any) => ret(r.cagr_pct) }, { key: 'sharpe', label: 'Sharpe', align: 'right', render: (r: any) => ratio(r.sharpe) },
             { key: 'max_drawdown_pct', label: 'Max drawdown', align: 'right', render: (r: any) => ret(r.max_drawdown_pct) }, { key: 'n_trades', label: 'Trades', align: 'right' },

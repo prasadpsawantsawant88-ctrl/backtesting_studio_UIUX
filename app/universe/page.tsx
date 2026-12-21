@@ -16,7 +16,7 @@ interface Top100 { as_of: string | null; source: string; count: number; companie
 interface RunStrategy { name: string; status: string; error: string | null; id: string | null; activation: string }
 interface RunCompany { rank: number; symbol: string; name: string; status: string; error: string | null; scan: { checked: number; active: number; bar_date: string } | null; strategies: RunStrategy[] }
 interface Counts { companies_total: number; companies_done: number; companies_ok: number; companies_no_active: number; companies_failed: number; active_found: number; backtests_ok: number; backtests_failed: number; backtests_skipped: number }
-interface Run { id: string; status: string; message: string; created_at: string; elapsed_s: number; counts: Counts; companies: RunCompany[]; log: string[]; notes: string[]; universe: { source: string; as_of: string; warning: string | null } | null;
+interface Run { signalDay?:number; id: string; status: string; message: string; created_at: string; elapsed_s: number; counts: Counts; companies: RunCompany[]; log: string[]; notes: string[]; universe: { source: string; as_of: string; warning: string | null } | null;
   current: { company: string | null; strategy: string | null; active: number; done: number }; config: { data: { start: string; end: string }; evaluation: { mode: string } } }
 interface Row { company: string; symbol: string; strategy: string; section: string; status: string; activation: string; error: string | null; backtest_id: string | null; start: string | null; end: string | null; total_return_pct: number | null; cagr_pct: number | null;
   win_rate_pct: number | null; n_trades: number | null; max_drawdown_pct: number | null; sharpe: number | null; profit_factor: number | null; avg_winner_inr: number | null; avg_loser_inr: number | null; [k: string]: any }
@@ -45,35 +45,111 @@ function Rank({ scan,title, rows, k, d = 2, suffix = '' }: { scan:string; title:
   );
 }
 
-function Results({ run }: { run: Run }) {
-  const [data, setData] = useState<{ rows: Row[]; summary: Summary } | null>(null);
-  const [minTrades, setMinTrades] = useState(5);
-  const [flt, setFlt] = useState({ company: '', strategy: '', status: 'all', cagrMin: '', sharpeMin: '', winMin: '', ddMax: '' });
-  const live = run.status === 'running' ? run.counts.backtests_ok : -1;
-  useEffect(() => { api<{ rows: Row[]; summary: Summary }>(`/api/universe/runs/${run.id}/results?min_trades=${minTrades}`).then(setData).catch(() => setData(null)); }, [run.id, run.status, live, minTrades]);
-  const rows = useMemo(() => (data?.rows ?? []).filter(r => {
-    const num = (s: string) => (s.trim() === '' ? null : +s);
-    const cagr = num(flt.cagrMin), sh = num(flt.sharpeMin), win = num(flt.winMin), dd = num(flt.ddMax);
-    return (!flt.company || (r.company + ' ' + r.symbol).toLowerCase().includes(flt.company.toLowerCase())) && (!flt.strategy || r.strategy.toLowerCase().includes(flt.strategy.toLowerCase()))
-      && (flt.status === 'all' || r.status === flt.status) && (cagr == null || (r.cagr_pct ?? -1e9) >= cagr) && (sh == null || (r.sharpe ?? -1e9) >= sh)
-      && (win == null || (r.win_rate_pct ?? -1e9) >= win) && (dd == null || Math.abs(r.max_drawdown_pct ?? 1e9) <= dd);
-  }), [data, flt]);
-  if (!data) return null;
-  const s = data.summary; const c = s.counts;
-  const setF = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setFlt(x => ({ ...x, [k]: e.target.value }));
-  return (
-    <Section title="Consolidated results">
-      <div className="grid gap-3 grid-cols-[minmax(0,1fr)]">
-        <div className="grid gap-2 grid-cols-2 md:grid-cols-4">
-          <Tile label="Companies processed" value={`${c.companies_done} / ${c.companies_total}`} />
-          <Tile label="Active strategy configurations" value={c.active_found} sub="buy signal on the last bar" />
-          <Tile label="Successful backtests" value={c.backtests_ok} />
-          <Tile label="Failed backtests" value={c.backtests_failed} />
-          <Tile label="Companies with no active strategies" value={c.companies_no_active} />
-          <Tile label="Companies that failed" value={c.companies_failed} />
-          <Tile label="Best strategy overall" value={s.best_strategy ? s.best_strategy.strategy : 'n/a'} sub={s.best_strategy ? `median CAGR ${f(s.best_strategy.median_cagr_pct)}% across ${s.best_strategy.companies} companies` : undefined} />
-          <Tile label="Rankings use" value={`≥ ${s.min_trades} trades`} sub={`${s.ranked_rows} results qualify`} />
+const metrics = {
+  cagr_pct:'CAGR %', sharpe:'Sharpe', max_drawdown_pct:'Max drawdown %',
+  profit_factor:'Profit factor', win_rate_pct:'Win rate %', n_trades:'Trades'
+};
+type Metric = keyof typeof metrics;
+const keys = Object.keys(metrics) as Metric[];
+const defaults = {
+  company:'', strategy:'', sort:'cagr_pct' as Metric,
+  cagr_pct:'', sharpe:'', max_drawdown_pct:'', profit_factor:'', win_rate_pct:'', n_trades:''
+};
+function score(row:Row,key:Metric){
+  const value=row[key];
+  if(value==null)return -Infinity;
+  return key==='max_drawdown_pct' ? -Math.abs(value) : value;
+}
+
+function Results({run}:{run:Run}){
+  const storage='scan.view.'+run.id;
+  const initial={filters:defaults, selected:[] as string[]};
+  const [view,setView]=useState<typeof initial>(()=>{
+    try{return JSON.parse(sessionStorage.getItem(storage)||'null')??initial}
+    catch{return initial}
+  });
+  useEffect(()=>{try{sessionStorage.setItem(storage,JSON.stringify(view))}catch{}},[storage,view]);
+  const {filters:q,selected}=view;
+  const setF=(key:keyof typeof defaults)=>(e:React.ChangeEvent<HTMLInputElement|HTMLSelectElement>)=>
+    setView({...view,filters:{...q,[key]:e.target.value}});
+  const [data,setData]=useState<{rows:Row[],summary:Summary}|null>(null);
+  const [error,setError]=useState(false);
+  const [minTrades,setMinTrades]=useState(5);
+  const live=run.counts.backtests_ok;
+  useEffect(()=>{
+    let current=true;
+    api('/api/universe/runs/'+run.id+'/results?min_trades='+minTrades)
+      .then(d=>{if(current){setData(d);setError(false)}})
+      .catch(()=>{if(current)setError(true)});
+    return ()=>{current=false};
+  },[run.id,run.status,live,minTrades]);
+  if(error)return <Banner kind="error">Unable to load matches. Refresh to retry.</Banner>;
+  if(!data)return <p>Loading matches…</p>;
+  const s=data.summary;
+  const all=data.rows.filter(r=>r.backtest_id&&r.status==='done');
+  const ids=selected.filter(id=>all.some(r=>r.backtest_id===id));
+  function toggle(id:string){
+    setView({...view,selected:ids.includes(id)?ids.filter(x=>x!==id):[...ids,id]});
+  }
+  const rows=all.filter(r=>
+    (r.company+' '+r.symbol).toLowerCase().includes(q.company.trim().toLowerCase()) &&
+    (!q.strategy||q.strategy===r.strategy) &&
+    keys.every(k=>q[k]===''||score(r,k)>=(k==='max_drawdown_pct'?-Math.abs(+q[k]):+q[k]))
+  ).sort((a,b)=>score(b,q.sort)-score(a,q.sort)||a.symbol.localeCompare(b.symbol));
+  const exportUrl='/api/universe/runs/'+run.id+'/export?ids='+rows.map(r=>r.backtest_id).join(',')+'&format=';
+  const day=run.signalDay;
+  return <Section title={day!=null?'Entry matches · '+barDate(day):'Archived sample results'}>
+    <p className="text-base13">{day!=null?'Simulated daily signals. Save a rule to your library or track it on the dashboard. Neither records a purchase.':'Run a new scan to enable tracking.'} <Link className="text-primary underline" href="/">Tracked strategies</Link></p>
+    <p className="text-chip text-muted">Sample performance repeats across companies. These figures do not measure the displayed signals.</p>
+    <div className="grid gap-3 sm:grid-cols-3">
+      <Field label="Company or symbol"><Input placeholder="Search matches" value={q.company} onChange={setF('company')}/></Field>
+      <Field label="Strategy"><Select value={q.strategy} onChange={setF('strategy')}><option value="">All strategies</option>
+        {Array.from(new Set(all.map(r=>r.strategy))).sort().map(name=><option key={name}>{name}</option>)}
+      </Select></Field>
+      <Field label="Sort by"><Select value={q.sort} onChange={setF('sort')}>{keys.map(k=><option key={k} value={k}>{k==='max_drawdown_pct'?'Smallest drawdown':'Highest '+metrics[k]}</option>)}</Select></Field>
+    </div>
+    <details open={keys.some(k=>q[k]!=='')||undefined}>
+      <summary className="cursor-pointer font-semibold">Performance filters · {keys.filter(k=>q[k]!=='').length} active</summary>
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2 mt-2">
+        {keys.map(k=><Field key={k} label={k==='max_drawdown_pct'?'Drawdown limit %':'Min '+metrics[k]}>
+          <Input type="number" step={k==='n_trades'?1:'any'} placeholder="Any" value={q[k]} onChange={setF(k)}/>
+        </Field>)}
+      </div>
+    </details>
+    <div className="flex flex-wrap gap-3 items-center text-base13">
+      <strong aria-live="polite">{rows.length} of {all.length} matches · {new Set(rows.map(r=>r.symbol)).size} companies</strong>
+      <button className="text-primary underline" onClick={()=>setView({...view,filters:defaults})}>Reset filters</button>
+      {!!rows.length&&<><a className="text-primary underline" href={exportUrl+'csv'}>Export CSV</a><a className="text-primary underline" href={exportUrl+'xlsx'}>Export Excel</a></>}
+    </div>
+    <div className="bg-canvas border border-line p-3 flex flex-wrap gap-3 items-center text-base13">
+      <span>{ids.length} of 6 selected</span>
+      {ids.map(id=>{const r=all.find(x=>x.backtest_id===id)!;return <button key={id} title={r.strategy} aria-label={'Remove '+r.symbol+' '+r.strategy} onClick={()=>toggle(id)}>{r.symbol} ×</button>})}
+      {ids.length>=2?<Link className="text-primary font-semibold underline" href={'/compare/?ids='+ids.join(',')+'&scan='+run.id}>Compare selected</Link>:<span>Select at least two matches to compare</span>}
+      {!!ids.length&&<button onClick={()=>setView({...view,selected:[]})}>Clear selection</button>}
+    </div>
+    {!rows.length&&<p>{all.length?'No matches meet these filters. Try lowering a minimum or resetting the filters.':'No completed matches for this scan.'}</p>}
+    {rows.map(r=>{
+      const id=r.backtest_id!;
+      return <article key={id} className="grid gap-3 border-t border-line py-3 text-base13">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex gap-3 items-center">
+            <input type="checkbox" className="w-5 h-5 shrink-0" aria-label={'Compare '+r.symbol+' '+r.strategy} checked={ids.includes(id)} disabled={ids.length>=6&&!ids.includes(id)} onChange={()=>toggle(id)}/>
+            <div><strong>{r.symbol}</strong> · {r.company}<br/>
+              <Link className="text-primary underline" href={'/results/?id='+id+'&scan='+run.id}>{r.strategy}</Link>
+            </div>
+          </div>
+          {r.signalDay!=null&&<TrackButton id={id} scan={run.id}/>}
         </div>
+        <dl className="grid grid-cols-3 md:grid-cols-6 gap-2">
+          {keys.map(k=><div key={k}><dt className="text-muted text-chip">{metrics[k]}</dt><dd className={'num '+(k===q.sort?'font-semibold text-primary':'')}>{f(r[k],k==='n_trades'?0:2)}</dd></div>)}
+        </dl>
+        <details><summary className="cursor-pointer">{r.activation||'Entry rule'} · More metrics</summary>
+          <p>{r.start} – {r.end} · Return {f(r.total_return_pct)}% · Average win ₹{f(r.avg_winner_inr)} · Average loss ₹{f(r.avg_loser_inr)}</p>
+        </details>
+      </article>
+    })}
+    <details><summary className="cursor-pointer font-semibold">Full scan rankings and strategy comparison · ignores match filters</summary>
+      <div className="grid grid-cols-1 gap-3 mt-3">
         <Field label="Minimum trades for rankings" helper="Results with very few trades are noise, so they are left out of the rankings and the comparison below (the full table still shows them).">
           <Input type="number" min={0} value={minTrades} onChange={e => setMinTrades(Math.max(0, +e.target.value))} className="max-w-[120px]" /></Field>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -86,37 +162,11 @@ function Results({ run }: { run: Run }) {
             { key: 'median_cagr_pct', label: 'Median CAGR %', align: 'right', render: r => f(r.median_cagr_pct) }, { key: 'median_sharpe', label: 'Median Sharpe', align: 'right', render: r => f(r.median_sharpe) },
             { key: 'median_profit_factor', label: 'Median PF', align: 'right', render: r => f(r.median_profit_factor) }, { key: 'median_max_drawdown_pct', label: 'Median max DD %', align: 'right', render: r => f(r.median_max_drawdown_pct) },
             { key: 'median_win_rate_pct', label: 'Median win %', align: 'right', render: r => f(r.median_win_rate_pct, 1) }, { key: 'pct_companies_profitable', label: '% profitable', align: 'right', render: r => f(r.pct_companies_profitable, 0) }]} />
-        <h4 id="matches" className="font-semibold">Filter scan results</h4>
-        <div className="grid gap-2 grid-cols-2 md:grid-cols-4 xl:grid-cols-7">
-          <Field label="Company"><Input value={flt.company} onChange={setF('company')} placeholder="name or symbol" /></Field>
-          <Field label="Strategy"><Input value={flt.strategy} onChange={setF('strategy')} placeholder="name" /></Field>
-          <Field label="Status"><Select value={flt.status} onChange={setF('status')}><option value="all">All</option><option value="done">Done</option><option value="failed">Failed</option><option value="queued">Waiting</option></Select></Field>
-          <Field label="CAGR at least %"><Input type="number" value={flt.cagrMin} onChange={setF('cagrMin')} /></Field>
-          <Field label="Sharpe at least"><Input type="number" value={flt.sharpeMin} onChange={setF('sharpeMin')} /></Field>
-          <Field label="Win rate at least %"><Input type="number" value={flt.winMin} onChange={setF('winMin')} /></Field>
-          <Field label="Max drawdown at most %"><Input type="number" value={flt.ddMax} onChange={setF('ddMax')} /></Field>
-        </div>
-        <div className="flex gap-3 flex-wrap items-center">
-          <a href={`/api/universe/runs/${run.id}/export?format=xlsx&min_trades=${minTrades}`}><Button variant="primary">Export Excel</Button></a>
-          <a href={`/api/universe/runs/${run.id}/export?format=csv`}><Button>Export CSV</Button></a>
-          <span className="text-chip text-muted">{rows.length} of {data.rows.length} rows shown</span>
-        </div>
-        <h3 className="text-section font-semibold">{(run as any).signalDay!=null?'Entry matches · '+barDate((run as any).signalDay):'Archived sample results'}</h3>
-        <p className="text-base13 text-muted">{(run as any).signalDay!=null?'Save to the library or track on the dashboard. Record a purchase separately after a simulated fill.':'Run a new scan to enable indicator tracking.'}</p>
-        <DataTable<Row> caption="Company and strategy results" rows={rows} rowKey={(r, i) => (r.backtest_id ?? '') + i} pageSizes={[25, 50, 100]} initialSort={{ key: 'sharpe', desc: true }} empty="No result matches the filters."
-          cols={[{ key: 'company', label: 'Company', render: r => <div className="py-2"><strong>{r.symbol}</strong><div className="max-w-[145px] truncate text-chip text-muted" title={r.company}>{r.company}</div></div> },{key:'track',label:'Strategy actions',render:r=>r.backtest_id&&r.signalDay!=null?<TrackButton id={r.backtest_id} scan={run.id} />:'—'}, { key: 'strategy', label: 'Strategy', render: r => r.backtest_id ? <Link className="text-primary underline" href={`/results/?id=${r.backtest_id}&scan=${run.id}`}>{r.strategy}</Link> : r.strategy },
-            { key: 'status', label: 'Status', render: r => <span className={tone(r.status)} title={r.error ?? ''}>{STATUS[r.status] ?? r.status}</span> }, { key: 'activation', label: 'Activation', render: r => <span className="text-chip text-muted">{r.activation}</span> },
-            { key: 'start', label: 'From' }, { key: 'end', label: 'To' },
-            { key: 'total_return_pct', label: 'Return %', align: 'right', render: r => f(r.total_return_pct) }, { key: 'cagr_pct', label: 'CAGR %', align: 'right', render: r => f(r.cagr_pct) },
-            { key: 'win_rate_pct', label: 'Win %', align: 'right', render: r => f(r.win_rate_pct, 1) }, { key: 'n_trades', label: 'Trades', align: 'right' },
-            { key: 'max_drawdown_pct', label: 'Max DD %', align: 'right', render: r => f(r.max_drawdown_pct) }, { key: 'sharpe', label: 'Sharpe', align: 'right', render: r => f(r.sharpe) },
-            { key: 'profit_factor', label: 'Profit factor', align: 'right', render: r => f(r.profit_factor) }, { key: 'avg_winner_inr', label: 'Avg profit / winning trade', align: 'right', render: r => f(r.avg_winner_inr, 0) },
-            { key: 'avg_loser_inr', label: 'Avg loss / losing trade', align: 'right', render: r => f(r.avg_loser_inr, 0) }]} />
+      </div></details>
         {s.no_active.length > 0 && <details><summary className="cursor-pointer font-semibold">{s.no_active.length} companies with No Active Strategies</summary><p className="text-chip text-muted mt-1">{s.no_active.map(x => x.company).join(', ')}</p></details>}
         {s.failed_companies.length > 0 && <details open><summary className="cursor-pointer font-semibold text-loss">{s.failed_companies.length} companies failed</summary><ul className="text-chip mt-1 grid gap-0.5">{s.failed_companies.map(x => <li key={x.symbol}><strong>{x.company}</strong>: {x.error}</li>)}</ul></details>}
-      </div>
     </Section>
-  );
+  ;
 }
 
 function Dashboard({ id }: { id: string }) {
@@ -132,6 +182,7 @@ function Dashboard({ id }: { id: string }) {
   const cur = run.current;
   return (
     <div className="grid gap-4 grid-cols-[minmax(0,1fr)]">
+      <details open={active||run.status!=="done"}><summary className="cursor-pointer">{STATUS[run.status]??run.status} · {c.companies_done}/{c.companies_total} companies · Run details</summary>
       <Section title={`Run ${run.id}: ${STATUS[run.status] ?? run.status}`}>
         <div className="grid gap-3 grid-cols-[minmax(0,1fr)]">
           <div><div className="flex justify-between text-chip"><span>Overall progress: {c.companies_done} / {c.companies_total} companies</span><span className="num">{pct}%</span></div>
@@ -162,7 +213,7 @@ function Dashboard({ id }: { id: string }) {
                 { key: 'done', label: 'Backtested', align: 'right', render: r => r.strategies.filter((s: RunStrategy) => s.status === 'done').length }, { key: 'failed', label: 'Failed', align: 'right', render: r => r.strategies.filter((s: RunStrategy) => s.status === 'failed').length }]} /></details>
         </div>
       </Section>
-      <Results run={run} />
+      </details><Results key={run.id} run={run} />
     </div>
   );
 }
@@ -246,7 +297,7 @@ function Setup() {
         <div className="mt-3"><Button variant="primary" onClick={start} disabled={busy || !!problem}>{busy ? 'Starting…' : 'Start the Top 100 run'}</Button></div>
       </Section>
       {runs.length > 0 && <Section title="Previous runs">
-        <ul className="grid gap-1">{runs.map(r => <li key={r.id} className="flex gap-3 flex-wrap items-center text-[14px]"><Link className="text-primary underline" href={`/universe/?run=${r.id}`}>{r.id}</Link><span className="text-muted">{new Date(r.created_at).toLocaleString('en-IN')}</span>
+        <ul className="grid gap-1">{runs.map(r => <li key={r.id} className="flex gap-3 flex-wrap items-center text-[14px]"><Link className="text-primary underline" href={`/universe/?run=${r.id}`}>{new Date(r.created_at).toLocaleString('en-IN')}</Link>
           <span className={tone(r.status)}>{STATUS[r.status] ?? r.status}</span>{r.counts && <span className="text-chip text-muted">{r.counts.companies_done}/{r.counts.companies_total} companies · {r.counts.backtests_ok} backtests · {r.counts.backtests_failed} failed</span>}</li>)}</ul></Section>}
     </div>
   );

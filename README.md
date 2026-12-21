@@ -57,3 +57,11 @@ Research includes saved scans, single and batch history, and named-by-selection 
 3. Review and run. From an individual result use Edit and rerun, Compare this run, Save strategy or Track strategy. Tracking is available for supported daily rules. New batch results include Edit and rerun batch. Older batches lack the original selections, so their individual results are still available for reuse.
 
 The scan setup and unfinished drafts are stored in the current tab. Changes to inputs affect the preview configuration. Returns and charts continue to use synthetic examples.
+
+### Phase 2E — Top 100 matches
+
+Search by company or ticker and filter by rule or performance. A drawdown limit of 15 admits declines of up to 15% in magnitude. CSV and Excel follow the visible order. Full scan rankings have a separate minimum trade count.
+
+Select two to six matches across filters and open Compare selected. Back to scan restores the scan's own selections and filters in the same tab. Saving adds a strategy to the library. Tracking adds it to the dashboard. Both leave positions unchanged.
+
+Only the entry checks use generated daily prices. Performance figures reuse sample backtests across companies and cannot validate the matches.
