@@ -296,8 +296,12 @@ async function handle(path: string, method: string, b: Item) {
       return action === 'results' ? result(t!) : status(t!);
     }
     case 'batches': {
-      const list = read('batches'),
-        batch = list.find((t: Item) => t.id === id);
+      const list = read('batches');
+      if (!id) return list.map((batch:Item)=>({
+        ...status(batch),count:batch.ids.filter(byId).length,
+        date:batch.ids.map(byId).find(Boolean)?.created_at
+      })).filter((batch:Item)=>batch.count>0);
+      const batch = list.find((t: Item) => t.id === id);
       if (action === 'cancel') {
         batch.status = 'cancelled';
         save('batches', list);

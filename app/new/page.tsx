@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { Banner, Button, Card, Chip, Field, Input, ProgressBar, Section, Select, Skeleton, SyntheticRibbon, Tabs } from '@/components/ui';
 import { DataQualityPanel } from '@/components/DataQuality';
 import { api } from '@/lib/api';
-import { useApp } from '@/lib/state';
+import { activeDraft,readDraft,writeDraft,completeDraft,completedPath } from '@/lib/draft';
+import { useApp, DEFAULT_DATA } from '@/lib/state';
 import { inr } from '@/lib/format';
 import type { Asset } from '@/lib/types';
 
@@ -70,30 +71,89 @@ export default function Wizard() {
   const [search,setSearch]=useState('');
   const [limit,setLimit]=useState(9);
   const matches=presets.filter(p=>[p.name,p.family,p.desc,p.section].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
-  const [restored,setRestored]=useState(false);
+  const [draftId,setDraftId]=useState('');
+  const [pending,setPending]=useState('');
+  const [finished,setFinished]=useState('');
+  const [restoreError,setRestoreError]=useState('');
+  const mounted=useRef(false);
   useEffect(()=>{
     if(!ready)return;
-    const open=()=>{
+    mounted.current=true;
+    let stopped=false;
+    async function restore(){
       const hash=location.hash.slice(1);
-      const draft=JSON.parse(sessionStorage.getItem('bs.wizard')||'{}');
-      const target=hash==='resume'?draft.step:STEPS.findIndex(([key])=>key===hash);
-      if(hash==='resume'){setMulti(!!draft.multi);setPicked(draft.picked||[])}
-      setStep(strategy.instrument&&target>0&&target<STEPS.length?target:0);
-      setRestored(true);
-    };
-    open();
+      const requested=new URLSearchParams(location.search).get('draft')||(hash==='resume'?activeDraft():null);
+      const id=requested||crypto.randomUUID();
+      const done=completedPath(id);
+      if(done){setFinished(done);return}
+      const d=requested?readDraft(id):null;
+      if((requested||hash==='resume')&&!d){setRestoreError('This draft is unavailable in this tab.');return}
+      if(d){
+        setStrategy(d.strategy);setData(d.data);setEvaluation(d.evaluation);setAsset(d.asset);
+        setMulti(d.multi);setPicked(d.picked);setPending(d.pending||'');
+      }else if(!hash){
+        const fresh=await api('/api/strategies/from-preset',{method:'POST',body:{preset:'sma_crossover'}});
+        if(stopped)return;
+        setStrategy({...fresh.strategy,instrument:'',benchmark:null});setAsset(null);
+        setData(DEFAULT_DATA);setEvaluation({mode:'single'});
+      }
+      const target=hash==='resume'?d?.step:STEPS.findIndex(([key])=>key===hash);
+      const index=d?.pending?4:(d?.strategy??strategy).instrument&&target!=null&&target>0&&target<STEPS.length?target:0;
+      history.replaceState(null,'','/new/?draft='+encodeURIComponent(id)+'#'+STEPS[index][0]);
+      setStep(index);setDraftId(id);
+    }
+    restore().catch(e=>setRestoreError(e.message));
+    return ()=>{stopped=true;mounted.current=false};
   },[ready]);
-  useEffect(()=>{if(restored)sessionStorage.setItem('bs.wizard',JSON.stringify({step,multi,picked}))},[restored,step,multi,picked]);
+  useEffect(()=>{
+    if(!draftId)return;
+    const readStep=()=>{
+      if(new URLSearchParams(location.search).get('draft')!==draftId){location.reload();return}
+      const index=STEPS.findIndex(([key])=>key===location.hash.slice(1));
+      if(index>=0){setStep(index);setConfirmed(false);window.scrollTo(0,0)}
+    };
+    window.addEventListener('popstate',readStep);
+    return ()=>window.removeEventListener('popstate',readStep);
+  },[draftId]);
+  useEffect(()=>{
+    if(!draftId||completedPath(draftId))return;
+    try{writeDraft(draftId,{step,multi,picked,strategy,data,asset,evaluation,pending})}
+    catch{toast('Unable to save this draft in browser storage.','error')}
+  },[draftId,step,multi,picked,strategy,data,asset,evaluation,pending]);
+  useEffect(()=>{
+    if(!pending||!draftId)return;
+    let stopped=false;
+    let timer:ReturnType<typeof setTimeout>;
+    async function poll(){
+      try{
+        const state=await api(multi?'/api/batches/'+pending:'/api/backtests/'+pending+'/status');
+        if(stopped)return;
+        setJob({id:pending,status:state.status,progress:state.progress,message:state.message});
+        if(state.status==='done'){
+          const path=(multi?'/batch/':'/results/')+'?id='+pending;
+          completeDraft(draftId,path);router.replace(path);return;
+        }
+        if(['cancelled','failed'].includes(state.status)){setRunError(state.message);setPending('');return}
+        timer=setTimeout(poll,700);
+      }catch(e:any){if(!stopped){setRunError(e.message);setPending('');setJob(null)}}
+    }
+    started.current=Date.now();poll();
+    return ()=>{stopped=true;clearTimeout(timer)};
+  },[pending,draftId,multi]);
   const move=(next:number)=>{
     if(running)return;
     const issue=next>0&&!strategy.instrument?.trim()?0:next>1&&multi&&!picked.length?1:next>2&&!(strategy.initial_capital>0)?2:next>3&&!validRange?3:-1;
     if(issue>=0)toast(['Choose an asset first.','Choose at least one strategy.','Enter positive capital.','Check the date range.'][issue],'error');
     const index=issue>=0?issue:next;
-    history.replaceState(history.state,'','#'+STEPS[index][0]);
+    if(index!==step)history.pushState(null,'','#'+STEPS[index][0]);
     setStep(index);setConfirmed(false);
     window.scrollTo(0,0);
   };
-  if (!ready) return <Skeleton h={300} />;
+  if(finished)return <section className="p-5 grid gap-3"><h2 className="text-section font-semibold">This backtest is complete</h2>
+    <Link className="text-primary underline" href={finished}>View results</Link>
+    <a className="text-primary underline" href="/new/">Start fresh</a></section>;
+  if(restoreError)return <div className="p-4"><Banner kind="info">{restoreError}</Banner><a className="underline" href="/new/">Start fresh</a> · <Link className="underline" href="/saved/">Run history</Link></div>;
+  if (!ready||!draftId) return <Skeleton h={300} />;
   const synthetic = data.provider === 'synthetic_demo';
   const instrumentKnown = !!strategy.instrument?.trim();
   const pick = (a: Asset) => { setAsset(a); setStrategy(s => ({ ...s, instrument: a.symbol })); setQuality(null); setQError(null); };
@@ -104,30 +164,17 @@ export default function Wizard() {
   };
   const setCosts = (patch: Record<string, number>) => setStrategy(s => ({ ...s, costs: { ...s.costs, ...patch } }));
   const run = async () => {
-    setRunError(null); started.current = Date.now(); setElapsed(0);
-    try {
-      if (multi) {
-        const items = picked.map(k => (k[0] === 'p' ? { preset: k.slice(2) } : { saved_id: +k.slice(2) }));
-        const { id } = await api('/api/backtests/batch', { method: 'POST', body: { base: strategy, items, data, evaluation } });
-        setJob({ id, progress: 0, message: 'Queued', status: 'queued' });
-        for (;;) {
-          await new Promise(r => setTimeout(r, 900));
-          const b = await api(`/api/batches/${id}`); setJob({ id, progress: b.progress, message: b.message, status: b.status });
-          if (b.status === 'done' || b.status === 'cancelled') { router.push(`/batch/?id=${id}`); return; }
-          if (b.status === 'failed') { setRunError(b.message); return; }
-        }
-      }
-      const { id } = await api('/api/backtests', { method: 'POST', body: { strategy, data, evaluation } });
-      setJob({ id, progress: 0, message: 'Queued', status: 'queued' });
-      for (;;) {
-        await new Promise(r => setTimeout(r, 700));
-        const s = await api(`/api/backtests/${id}/status`); setJob(s);
-        if (s.status === 'done') { router.push(`/results/?id=${id}`); return; }
-        if (s.status === 'failed' || s.status === 'cancelled') { setRunError(s.message); return; }
-      }
-    } catch (e: any) { setRunError(e.message); setJob(null); }
+    if(running)return;
+    setRunError(null);setElapsed(0);setConfirmed(false);
+    setJob({id:'',progress:0,message:'Submitting',status:'queued'});
+    try{
+      const items=picked.map(k=>k.startsWith('p:')?{preset:k.slice(2)}:{saved_id:+k.slice(2)});
+      const {id}=await api(multi?'/api/backtests/batch':'/api/backtests',{method:'POST',body:multi?{base:strategy,items,data,evaluation}:{strategy,data,evaluation}});
+      writeDraft(draftId,{step,multi,picked,strategy,data,asset,evaluation,pending:id});
+      if(mounted.current)setPending(id);
+    }catch(e:any){setRunError(e.message);setJob(null)}
   };
-  const running = !!job && !['failed', 'cancelled', 'done'].includes(job.status);
+  const running=!!pending||!!job&&!['failed','cancelled','done'].includes(job.status);
   const stepDone = [instrumentKnown, multi ? picked.length > 0 : !!strategy.entry_rules?.conditions?.length, strategy.initial_capital > 0, !!data.start && !!data.end, false];
   const cur = STEPS[step][0];
   const validRange = data.start && data.end && data.end > data.start;
@@ -232,7 +279,7 @@ export default function Wizard() {
             I understand that these settings, including costs and the evaluation mode, define the result and that past simulated performance does not predict future results.</label>
           {runError && <Banner kind="error" title="The backtest did not finish">{runError}</Banner>}
           {job && running && <div role="status" aria-live="polite" className="grid gap-2"><ProgressBar value={job.progress} /><div className="flex items-center gap-3 text-base13 text-body"><span>{job.message}</span><span className="text-muted num">{elapsed}s</span><span className="flex-1" />
-            <Button variant="danger" onClick={() => api(multi ? `/api/batches/${job.id}/cancel` : `/api/backtests/${job.id}/cancel`, { method: 'POST' })}>Cancel</Button></div></div>}
+            <Button variant="danger" disabled={!job.id} onClick={() => api(multi ? `/api/batches/${job.id}/cancel` : `/api/backtests/${job.id}/cancel`, { method: 'POST' })}>Cancel</Button></div></div>}
           <div><Button variant="primary" form disabled={!confirmed || !(strategy.initial_capital>0) || running || !instrumentKnown || !validRange || (multi && picked.length === 0)} why={!instrumentKnown ? 'Choose an asset first.' : !validRange ? 'Fix the dates first.' : 'Tick the confirmation to continue.'} onClick={run}>{running ? 'Running…' : multi ? `Run ${picked.length} backtests` : 'Run backtest'}</Button></div>
         </>}
 

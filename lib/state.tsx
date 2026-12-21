@@ -21,7 +21,7 @@ const C = createContext<Ctx>(null as unknown as Ctx);
 export const useApp = () => useContext(C);
 
 const today = () => new Date().toISOString().slice(0, 10);
-const DEFAULT_DATA: DataCfg = { provider: 'synthetic_demo', start: '2024-01-01', end: '2025-12-31', adjusted: true, refresh: false };
+export const DEFAULT_DATA: DataCfg = { provider: 'synthetic_demo', start: '2024-01-01', end: '2025-12-31', adjusted: true, refresh: false };
 
 function store<T>(key: string, fallback: T): T {
   try { const s = sessionStorage.getItem(key); return s ? (JSON.parse(s) as T) : fallback; } catch { return fallback; }

@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Input, Banner, Button, Card, Chip, Empty, LegendChip, Section } from '@/components/ui';
 import { DataTable } from '@/components/DataTable';
@@ -17,11 +18,21 @@ export default function Compare() {
   const visible=list.filter(l=>sel.includes(l.id)||(l.name+' '+l.instrument).toLowerCase().includes(search.trim().toLowerCase()));
   useEffect(()=>{
     if(!list.length)return;
-    const keys=new URLSearchParams(location.search).get('ids')?.split(',')??[];
-    const ids=list.filter(l=>keys.includes(l.id)).slice(0,6).map(l=>l.id);
-    setSel(ids);if(ids.length>=2)go(ids);
+    const restore=()=>{
+      const keys=new URLSearchParams(location.search).get('ids')?.split(',')??[];
+      const ids=Array.from(new Set(keys.filter(key=>list.some(l=>l.id===key)))).slice(0,6);
+      setSel(ids);setTable(null);setCurves([]);
+      if(ids.length>=2)go(ids);
+    };
+    restore();window.addEventListener('popstate',restore);
+    return ()=>window.removeEventListener('popstate',restore);
   },[list]);
-  const toggle = (id: string) => {if(!sel.includes(id)&&sel.length===6){toast('Select up to six runs.','error');return} setTable(null);setCurves([]);setSel(s => (s.includes(id) ? s.filter(x => x !== id) : s.length >= 6 ? s : [...s, id]));}
+  const toggle=(id:string)=>{
+    if(!sel.includes(id)&&sel.length===6){toast('Select up to six runs.','error');return}
+    const ids=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id];
+    history.replaceState(null,'',ids.length?'/compare/?ids='+ids.join(','):'/compare/');
+    setTable(null);setCurves([]);setSel(ids);
+  };
   const go = async (ids:string[]) => {
     try {
       setTable(await api('/api/backtests/compare', { method: 'POST', body: { ids } }));
@@ -43,7 +54,7 @@ export default function Compare() {
         <div><Button variant="primary" disabled={sel.length < 2} why="Select at least two backtests." onClick={()=>go(sel)}>Compare</Button></div></>}
       {table && <>
         <DataTable caption="Comparison of saved backtests (unranked)" rows={table.rows} pageSizes={[25, 50]} rowKey={(r: any, i) => r.id + r.window + i}
-          cols={[{ key: 'strategy', label: 'Strategy', render: (r: any) => names[r.id] ?? r.strategy }, { key: 'window', label: 'Window' }, { key: 'start', label: 'Period', render: (r: any) => `${r.start} to ${r.end}` },
+          cols={[{ key: 'strategy', label: 'Strategy', render: (r: any) => <Link className="text-primary underline" href={`/results/?id=${r.id}&compare=${sel.join(',')}`}>{names[r.id] ?? r.strategy}</Link> }, { key: 'window', label: 'Window' }, { key: 'start', label: 'Period', render: (r: any) => `${r.start} to ${r.end}` },
             { key: 'total_return_pct', label: 'Return', align: 'right', render: (r: any) => <span className={signClass(r.total_return_pct)}>{ret(r.total_return_pct)}</span> },
             { key: 'cagr_pct', label: 'CAGR', align: 'right', render: (r: any) => ret(r.cagr_pct) }, { key: 'sharpe', label: 'Sharpe', align: 'right', render: (r: any) => ratio(r.sharpe) },
             { key: 'max_drawdown_pct', label: 'Max drawdown', align: 'right', render: (r: any) => ret(r.max_drawdown_pct) }, { key: 'n_trades', label: 'Trades', align: 'right' },

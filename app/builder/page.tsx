@@ -94,7 +94,7 @@ export default function Builder() {
           </>}
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" disabled={!check?.valid} why="Fix the problems listed above first." onClick={save}>Save strategy</Button>
-            <Link href={strategy.instrument?'/new/#review':'/new/'} onClick={e=>{if(!check?.valid)e.preventDefault()}}><Button disabled={!check?.valid} why="Fix the problems listed above first.">Set up backtest</Button></Link>
+            <Link href={strategy.instrument?'/new/#review':'/new/#asset'} onClick={e=>{if(!check?.valid)e.preventDefault()}}><Button disabled={!check?.valid} why="Fix the problems listed above first.">Set up backtest</Button></Link>
             <Button variant="ghost" onClick={() => setShowJson(v => !v)} aria-pressed={showJson}>{showJson ? 'Hide JSON' : 'View JSON'}</Button>
           </div>
           {showJson && <pre className="font-mono text-code bg-canvas border border-line p-3 overflow-auto max-h-[420px]">{JSON.stringify(strategy, null, 2)}</pre>}

@@ -63,11 +63,11 @@ export function Tabs({ tabs, active, onChange, right }: { tabs: { id: string; la
 export function useHashTab(tabs: string[], fallback: string): [string, (t: string) => void] {
   const [tab, setTab] = useState(fallback);
   useEffect(() => {
-    const read = () => { const h = window.location.hash.replace('#', ''); if (tabs.includes(h)) setTab(h); };
+    const read = () => { const h = window.location.hash.replace('#', ''); setTab(tabs.includes(h)?h:fallback); };
     read(); window.addEventListener('hashchange', read); return () => window.removeEventListener('hashchange', read);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return [tab, (t: string) => { setTab(t); window.history.replaceState(null, '', `#${t}`); }];
+  return [tab, (t: string) => { if(t===tab)return; setTab(t); window.history.pushState(null, '', `#${t}`); }];
 }
 
 export function Chip({ children, active, onClick, className }: { children: ReactNode; active?: boolean; onClick?: () => void; className?: string }) {

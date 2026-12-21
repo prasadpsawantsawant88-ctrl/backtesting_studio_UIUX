@@ -1,4 +1,5 @@
 'use client';
+import {readDraft,type Draft} from '@/lib/draft';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Banner, Button, Card, Chip, Empty, Hairline, Section, Skeleton, Split } from '@/components/ui';
@@ -7,7 +8,9 @@ import { useApp } from '@/lib/state';
 import { dateOnly } from '@/lib/format';
 
 export default function Dashboard() {
-  const { ready, strategy, setStrategy, setAsset } = useApp();
+  const { ready, setStrategy, setAsset } = useApp();
+  const [draft,setDraft]=useState<Draft|null>(null);
+  useEffect(()=>{setDraft(readDraft())},[]);
   const [runs, setRuns] = useState<any[] | null>(null); const [watch, setWatch] = useState<string[]>([]);
   useEffect(() => { api('/api/backtests').then(setRuns).catch(() => setRuns([])); api('/api/watchlist').then(setWatch).catch(() => {}); }, []);
   return (
@@ -33,7 +36,7 @@ export default function Dashboard() {
       <Hairline />
       <div className="p-4 lg:pl-[51px] lg:pr-[22px]">
         <Banner kind="info">Backtesting Studio is for research only. It never connects to a broker or places orders, and a historical simulation is not a forecast.</Banner>
-        {ready && strategy.instrument && <p className="text-base13 text-muted mt-3">Work in progress: {strategy.name} on {strategy.instrument}. <Link href="/new/#resume" className="text-primary underline">Continue</Link></p>}
+        {ready && draft && <p className="text-base13 text-muted mt-3">{draft.pending?'Submitted run':'Work in progress'} · {draft.multi?draft.picked.length+' strategies':draft.strategy.name} {draft.strategy.instrument&&'on '+draft.strategy.instrument} · <Link href="/new/#resume" className="text-primary underline">Continue</Link> · <Link href="/new/" className="text-primary underline">Start fresh</Link></p>}
       </div>
     </Card>
   );
