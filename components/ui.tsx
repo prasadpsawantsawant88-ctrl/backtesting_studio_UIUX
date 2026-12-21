@@ -32,11 +32,25 @@ export const Hairline = () => <div className="hairline-x" role="separator" />;
 
 /** Tab row; selection mirrored in the URL hash (design spec). */
 export function Tabs({ tabs, active, onChange, right }: { tabs: { id: string; label: string; done?: boolean }[]; active: string; onChange: (id: string) => void; right?: ReactNode }) {
+  const strip=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const box=strip.current, tab=box?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if(!box||!tab)return;
+    const x=tab.getBoundingClientRect(), b=box.getBoundingClientRect();
+    if(x.left<b.left||x.right>b.right)box.scrollLeft+=x.left-b.left-(b.width-x.width)/2;
+  },[active]);
   return (
-    <div className="flex items-center h-[49px] border-b border-line pl-4 lg:pl-[22px] pr-4 lg:pr-[56px] overflow-x-auto" role="tablist">
-      <div className="flex gap-7 flex-1 min-w-0">
+    <div ref={strip} onKeyDown={e=>{
+      if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+      const items=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role=tab]'));
+      const i=items.indexOf(e.target as HTMLButtonElement);if(i<0)return;
+      e.preventDefault();
+      const next=items[e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowRight'?1:-1)+items.length)%items.length];
+      next.focus();next.click();
+    }} className="flex items-center h-[49px] border-b border-line pl-4 lg:pl-[22px] pr-4 lg:pr-[56px] overflow-x-auto" role="tablist">
+      <div className="flex gap-7 flex-1 min-w-max">
         {tabs.map(t => (
-          <button key={t.id} role="tab" aria-selected={active === t.id} onClick={() => onChange(t.id)}
+          <button key={t.id} role="tab" tabIndex={active===t.id?0:-1} aria-selected={active === t.id} onClick={() => onChange(t.id)}
             className={cx('whitespace-nowrap px-[6px] h-[49px] text-[13.5px] border-b-2 transition-colors duration-[120ms] max-lg:min-h-[40px]', active === t.id ? 'text-navy font-semibold border-tab-line' : 'text-body border-transparent hover:text-text')}>
             {t.done && <Icon name="check" size={12} className="inline mr-1 -mt-0.5" />}{t.label}
           </button>

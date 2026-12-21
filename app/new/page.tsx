@@ -52,7 +52,7 @@ export default function Wizard() {
   const app = useApp(); const { strategy, setStrategy, data, setData, evaluation, setEvaluation, asset, setAsset, presets, toast, ready } = app;
   const router = useRouter();
   const [step, setStep] = useState(0);
-  const [q, setQ] = useState(''); const [type, setType] = useState(''); const [live, setLive] = useState(true);
+  const [q, setQ] = useState(''); const [type, setType] = useState(''); const [live, setLive] = useState(false);
   const [found, setFound] = useState<{ results: Asset[]; facets: any; live_error?: string } | null>(null);
   const [quality, setQuality] = useState<any>(null); const [qLoading, setQLoading] = useState(false); const [qError, setQError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -67,9 +67,35 @@ export default function Wizard() {
   useEffect(() => { const t = setTimeout(() => api(`/api/assets/search?q=${encodeURIComponent(q)}&type=${encodeURIComponent(type)}&live=${live}`).then(setFound).catch(() => setFound({ results: [], facets: {} })), 250); return () => clearTimeout(t); }, [q, type, live]);
   useEffect(() => { if (!job || ['done', 'failed', 'cancelled'].includes(job.status)) return; const t = setInterval(() => setElapsed(Math.round((Date.now() - started.current) / 1000)), 500); return () => clearInterval(t); }, [job]);
 
+  const [search,setSearch]=useState('');
+  const [limit,setLimit]=useState(9);
+  const matches=presets.filter(p=>[p.name,p.family,p.desc,p.section].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+  const [restored,setRestored]=useState(false);
+  useEffect(()=>{
+    if(!ready)return;
+    const open=()=>{
+      const hash=location.hash.slice(1);
+      const draft=JSON.parse(sessionStorage.getItem('bs.wizard')||'{}');
+      const target=hash==='resume'?draft.step:STEPS.findIndex(([key])=>key===hash);
+      if(hash==='resume'){setMulti(!!draft.multi);setPicked(draft.picked||[])}
+      setStep(strategy.instrument&&target>0&&target<STEPS.length?target:0);
+      setRestored(true);
+    };
+    open();
+  },[ready]);
+  useEffect(()=>{if(restored)sessionStorage.setItem('bs.wizard',JSON.stringify({step,multi,picked}))},[restored,step,multi,picked]);
+  const move=(next:number)=>{
+    if(running)return;
+    const issue=next>0&&!strategy.instrument?.trim()?0:next>1&&multi&&!picked.length?1:next>2&&!(strategy.initial_capital>0)?2:next>3&&!validRange?3:-1;
+    if(issue>=0)toast(['Choose an asset first.','Choose at least one strategy.','Enter positive capital.','Check the date range.'][issue],'error');
+    const index=issue>=0?issue:next;
+    history.replaceState(history.state,'','#'+STEPS[index][0]);
+    setStep(index);setConfirmed(false);
+    window.scrollTo(0,0);
+  };
   if (!ready) return <Skeleton h={300} />;
   const synthetic = data.provider === 'synthetic_demo';
-  const instrumentKnown = !!strategy.instrument;
+  const instrumentKnown = !!strategy.instrument?.trim();
   const pick = (a: Asset) => { setAsset(a); setStrategy(s => ({ ...s, instrument: a.symbol })); setQuality(null); setQError(null); };
   const checkData = async () => {
     setQLoading(true); setQError(null); setQuality(null);
@@ -109,7 +135,7 @@ export default function Wizard() {
   return (
     <Card>
       {synthetic && <SyntheticRibbon />}
-      <Tabs tabs={STEPS.map(([id, label], i) => ({ id, label: `${i + 1}. ${label}`, done: stepDone[i] && i < step }))} active={cur} onChange={id => setStep(STEPS.findIndex(s => s[0] === id))} />
+      <Tabs tabs={STEPS.map(([id, label], i) => ({ id, label: `${i + 1}. ${label}`, done: stepDone[i] && i < step }))} active={cur} onChange={id => move(STEPS.findIndex(s => s[0] === id))} />
       <div className="p-4 lg:pl-[22px] lg:pr-[56px] grid gap-5 max-w-[980px]">
         {cur === 'asset' && <>
           <Section title="Choose an asset" />
@@ -150,13 +176,15 @@ export default function Wizard() {
           {!multi && <p className="text-body">Current: <strong>{strategy.name}</strong>{strategy.preset ? ` (unchanged preset: ${strategy.preset})` : ' (your own rules)'}. Backtests use exactly the rules shown in the builder. Pick a saved strategy or a preset below, or edit the rules in the builder.</p>}
           {multi && <MultiPicker presets={presets} saved={saved} picked={picked} setPicked={setPicked} pq={pq} setPq={setPq} psec={psec} setPsec={setPsec} />}
           {!multi && saved.length > 0 && <div><h3 className="font-semibold mb-2">Your saved strategies</h3><div className="flex flex-wrap gap-2">{saved.map(sv => (
-            <Button key={sv.id} onClick={async () => { try { const r = await api(`/api/strategies/${sv.id}`); setStrategy(s => ({ ...r.definition, instrument: r.definition.instrument || s.instrument, benchmark: r.definition.benchmark ?? s.benchmark })); toast(`Loaded ${sv.name} v${sv.version}.`); } catch (e: any) { toast(e.message, 'error'); } }}>{sv.name} v{sv.version}</Button>))}</div></div>}
-          {!multi && <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {presets.map(p => (
+            <Button key={sv.id} onClick={async () => { try { const r = await api(`/api/strategies/${sv.id}`); setStrategy(s => ({ ...r.definition, instrument: s.instrument || r.definition.instrument, benchmark: r.definition.benchmark ?? s.benchmark })); toast(`Loaded ${sv.name} v${sv.version}.`); } catch (e: any) { toast(e.message, 'error'); } }}>{sv.name} v{sv.version}</Button>))}</div></div>}
+          {!multi && <><Input type="search" aria-label="Search presets" placeholder={`Search ${presets.length} presets by name, family or rule`} value={search} onChange={e=>{setSearch(e.target.value);setLimit(9)}}/>
+          {!matches.length&&<p>No matching presets. <button className="text-primary underline" onClick={()=>setSearch('')}>Clear search</button></p>}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {matches.slice(0,limit).map(p => (
               <button key={p.id} onClick={() => app.loadPreset(p.id).then(() => toast(`Loaded ${p.name}.`)).catch(e => toast(e.message, 'error'))}
                 className={`text-left border rounded-pill p-3 hover:border-tab-line ${strategy.preset === p.id ? 'border-primary bg-nav-active' : 'border-line bg-surface'}`}>
                 <div className="font-semibold">{p.name}</div><div className="text-chip text-muted">{p.section ? `${p.section} · ` : ''}{p.family}</div><div className="text-base13 text-body mt-1">{p.desc}</div></button>))}
-          </div>}
+          </div>{matches.length>limit&&<Button onClick={()=>setLimit(limit+12)}>Show more ({matches.length-limit} remaining)</Button>}</>}
           <div className="border border-line rounded-pill p-3 text-muted" aria-disabled>
             <strong>Advanced strategy (Python plugin)</strong> is not available in this version. Custom code is never executed; use the no-code builder instead.</div>
         </>}
@@ -195,7 +223,7 @@ export default function Wizard() {
             {([['Asset', `${strategy.instrument || 'none chosen'}${strategy.benchmark ? `, benchmark ${strategy.benchmark}` : ''}`], ['Strategy', multi ? `${picked.length} strategies, each with its own default settings (asset, capital and costs below apply to all)` : strategy.name], ['Period', `${data.start} to ${data.end}, ${({ '1m': '1-minute', '5m': '5-minute', '15m': '15-minute', '30m': '30-minute', '1h': 'hourly', '1d': 'daily', '1wk': 'weekly', '1mo': 'monthly' } as Record<string, string>)[strategy.timeframe ?? '1d'] ?? strategy.timeframe} bars, ${data.adjusted ? 'adjusted' : 'unadjusted'}`],
               ['Capital', inr(strategy.initial_capital)], ['Costs per side', `commission ${(strategy.costs.commission_rate * 100).toFixed(3)}%, slippage ${(strategy.costs.slippage_rate * 100).toFixed(3)}%`],
               ['Evaluation', evaluation.mode === 'split' ? 'Train / validation / test split' : 'Single exploratory backtest'], ['Data provider', data.provider]] as [string, string][]).map(([k, v]) => (
-              <tr key={k}><th scope="row" className="text-left font-normal text-muted px-3 h-8 border-b border-line w-[180px]">{k}</th><td className="px-3 border-b border-line">{v}</td></tr>))}
+              <tr key={k}><th scope="row" className="text-left font-normal text-muted px-3 h-8 border-b border-line w-[180px]">{k}</th><td className="px-3 border-b border-line">{v}</td><td className="pr-2"><button disabled={running} aria-label={'Edit '+k} className="text-primary underline" onClick={()=>move(({Asset:0,Strategy:1,Capital:2,'Costs per side':2} as Record<string,number>)[k]??3)}>Edit</button></td></tr>))}
           </tbody></table></div>
           {multi && <Banner kind="warn" title="Testing many strategies on the same data">The more strategies you try on the same prices, the more likely one looks good purely by luck. Do not simply pick the top result: choose 'Train / validation / test split' in the evaluation step, select on the validation window and look at the test window once.</Banner>}
           <Banner kind="info">Signals use completed bars and orders fill at the next bar's open. This is a historical simulation for research, not a forecast, and it places no real orders.</Banner>
@@ -205,12 +233,14 @@ export default function Wizard() {
           {runError && <Banner kind="error" title="The backtest did not finish">{runError}</Banner>}
           {job && running && <div role="status" aria-live="polite" className="grid gap-2"><ProgressBar value={job.progress} /><div className="flex items-center gap-3 text-base13 text-body"><span>{job.message}</span><span className="text-muted num">{elapsed}s</span><span className="flex-1" />
             <Button variant="danger" onClick={() => api(multi ? `/api/batches/${job.id}/cancel` : `/api/backtests/${job.id}/cancel`, { method: 'POST' })}>Cancel</Button></div></div>}
-          <div><Button variant="primary" form disabled={!confirmed || running || !instrumentKnown || !validRange || (multi && picked.length === 0)} why={!instrumentKnown ? 'Choose an asset first.' : !validRange ? 'Fix the dates first.' : 'Tick the confirmation to continue.'} onClick={run}>{running ? 'Running…' : multi ? `Run ${picked.length} backtests` : 'Run backtest'}</Button></div>
+          <div><Button variant="primary" form disabled={!confirmed || !(strategy.initial_capital>0) || running || !instrumentKnown || !validRange || (multi && picked.length === 0)} why={!instrumentKnown ? 'Choose an asset first.' : !validRange ? 'Fix the dates first.' : 'Tick the confirmation to continue.'} onClick={run}>{running ? 'Running…' : multi ? `Run ${picked.length} backtests` : 'Run backtest'}</Button></div>
         </>}
 
-        <div className="flex gap-2 pt-2 border-t border-line">
-          <Button disabled={step === 0 || running} onClick={() => setStep(s => s - 1)}>Back</Button>
-          {step < STEPS.length - 1 && <Button variant="primary" disabled={(step === 0 && !instrumentKnown) } why="Choose an asset first." onClick={() => setStep(s => s + 1)}>Next</Button>}
+        <div className="sticky bottom-0 z-10 bg-surface flex flex-wrap items-center gap-2 py-3 border-t border-line">
+          <Button disabled={step === 0 || running} onClick={() => move(step-1)}>Back</Button>
+          {step < STEPS.length - 1 && <Button variant="primary" disabled={(step === 0 && !instrumentKnown) } why="Choose an asset first." onClick={() => move(step+1)}>Next</Button>}
+          {step<4&&<Button onClick={()=>move(4)}>Review settings</Button>}
+          <span className="ml-auto text-chip text-muted">Step {step+1} of 5</span>
         </div>
       </div>
     </Card>

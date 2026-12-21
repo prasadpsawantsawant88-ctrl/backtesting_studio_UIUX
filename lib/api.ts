@@ -50,6 +50,7 @@ async function result(t: Item) {
   const r = await fixture('sample' + t.sample);
   return {
     ...r,
+    request:t.request??r.request,
     id: t.id,
     created_at: t.created_at,
     strategy: t.strategy,
@@ -262,6 +263,7 @@ async function handle(path: string, method: string, b: Item) {
             b.evaluation.mode === 'split',
           ),
         );
+        for(const job of jobs) job.request={data:b.data,evaluation:b.evaluation};
         const batch = {
           id: uid(),
           status: 'done',
@@ -280,6 +282,7 @@ async function handle(path: string, method: string, b: Item) {
       if (!id) {
         const t = {
           ...ticket(b.strategy, b.evaluation.mode === 'split'),
+          request:{data:b.data,evaluation:b.evaluation},
           until: Date.now() + 1800,
         };
         save('runs', [t, ...runs]);

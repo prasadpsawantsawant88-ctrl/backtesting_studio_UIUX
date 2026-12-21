@@ -24,3 +24,12 @@ Use Node 22 or 24 and run `npm ci`, then `npm run dev`. Open [localhost](http://
 - Sample PDF and spreadsheet exports are simplified. Native HTML charts load Bokeh from its CDN. The other charts use the bundled Plotly package.
 - History, watchlists and strategy versions live in browser storage for this origin. Drafts use session storage. Clear site data to restore the seeded examples. Different preview URLs have separate storage.
 - The older universe run URL forwards to the current universe page. The results grid is constrained to the viewport on narrow screens.
+
+## Phase 2 navigation checks
+
+- From the dashboard, choose a watchlist symbol. Search for a preset and choose **Review settings**. Edit a row, return to review, confirm and run.
+- Leave setup midway and use **Continue** on the dashboard to resume the current draft in this tab.
+- Open **Library** to search saved versions and presets. **Duplicate** opens a named copy in the builder. Save it there to keep the copy.
+- In **Run history**, select two to six completed examples. **Compare selected** opens the comparison with those runs loaded.
+- Open a result to reuse settings, edit its strategy or start a comparison with that run selected. On mobile, use the View selector to change result sections.
+- The keyboard arrow keys, Home and End move between tabs. Escape closes the mobile menu.

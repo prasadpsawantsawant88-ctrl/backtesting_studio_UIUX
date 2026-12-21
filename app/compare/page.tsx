@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import { Banner, Button, Card, Chip, Empty, LegendChip, Section } from '@/components/ui';
+import { Input, Banner, Button, Card, Chip, Empty, LegendChip, Section } from '@/components/ui';
 import { DataTable } from '@/components/DataTable';
 import { ChartFrame, Plot, lineTrace, useTokens } from '@/components/Plot';
 import { api } from '@/lib/api';
@@ -13,11 +13,19 @@ export default function Compare() {
   const [table, setTable] = useState<any>(null); const [curves, setCurves] = useState<{ id: string; name: string; label: string; eq: { date: string; equity: number }[] }[]>([]);
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   useEffect(() => { api('/api/backtests').then(l => setList(l.filter((x: any) => x.status === 'done'))).catch(() => {}); }, []);
-  const toggle = (id: string) => setSel(s => (s.includes(id) ? s.filter(x => x !== id) : s.length >= 6 ? s : [...s, id]));
-  const go = async () => {
+  const [search,setSearch]=useState('');
+  const visible=list.filter(l=>sel.includes(l.id)||(l.name+' '+l.instrument).toLowerCase().includes(search.trim().toLowerCase()));
+  useEffect(()=>{
+    if(!list.length)return;
+    const keys=new URLSearchParams(location.search).get('ids')?.split(',')??[];
+    const ids=list.filter(l=>keys.includes(l.id)).slice(0,6).map(l=>l.id);
+    setSel(ids);if(ids.length>=2)go(ids);
+  },[list]);
+  const toggle = (id: string) => {if(!sel.includes(id)&&sel.length===6){toast('Select up to six runs.','error');return} setTable(null);setCurves([]);setSel(s => (s.includes(id) ? s.filter(x => x !== id) : s.length >= 6 ? s : [...s, id]));}
+  const go = async (ids:string[]) => {
     try {
-      setTable(await api('/api/backtests/compare', { method: 'POST', body: { ids: sel } }));
-      const res = await Promise.all(sel.map(id => api(`/api/backtests/${id}/results`)));
+      setTable(await api('/api/backtests/compare', { method: 'POST', body: { ids } }));
+      const res = await Promise.all(ids.map(id => api(`/api/backtests/${id}/results`)));
       setCurves(res.flatMap((r: any) => r.runs.map((run: any) => ({ id: r.id, name: r.strategy.name, label: run.label, eq: run.equity }))));
     } catch (e: any) { toast(e.message, 'error'); }
   };
@@ -25,12 +33,14 @@ export default function Compare() {
   const traces = useMemo(() => (!t.grid ? [] : curves.map((c, i) => lineTrace(c.eq.map(p => p.date), c.eq.map(p => p.equity), palette[i % 6], { name: `${c.name} (${c.label})`, hover: '₹%{y:,.0f}', hidden: hidden[c.id + c.label] }))), [curves, t, hidden]);
   const names = Object.fromEntries(list.map(l => [l.id, `${l.name} on ${l.instrument}`]));
   return (
-    <Card><div className="p-4 lg:pl-[22px] lg:pr-[56px] grid gap-5">
+    <Card><div className="p-4 lg:pl-[22px] lg:pr-[56px] grid grid-cols-1 gap-5">
       <Banner kind="warn">This table ranks nothing and picks no winner. Choosing the best of several backtests on the same period inflates apparent performance; use a validation window to choose and look at the test window once.</Banner>
       <Section title="Choose up to 6 saved backtests" />
       {list.length === 0 ? <Empty icon="compare" text="Run at least two backtests to compare them." /> : <>
-        <div className="flex flex-wrap gap-2">{list.map(l => <Chip key={l.id} active={sel.includes(l.id)} onClick={() => toggle(l.id)}>{l.name} · {l.instrument} · {dateOnly(l.created_at)}</Chip>)}</div>
-        <div><Button variant="primary" disabled={sel.length < 2} why="Select at least two backtests." onClick={go}>Compare</Button></div></>}
+        <Input type="search" aria-label="Search runs" placeholder="Search by strategy or symbol" value={search} onChange={e=>setSearch(e.target.value)}/>
+        <div>{sel.length} of 6 selected</div>
+        <div className="flex flex-wrap gap-2 max-h-52 overflow-y-auto">{[...visible].sort((a,b)=>Number(sel.includes(b.id))-Number(sel.includes(a.id))).map(l => <Chip key={l.id} active={sel.includes(l.id)} onClick={() => toggle(l.id)}>{l.name} · {l.instrument} · {dateOnly(l.created_at)}</Chip>)}</div>
+        <div><Button variant="primary" disabled={sel.length < 2} why="Select at least two backtests." onClick={()=>go(sel)}>Compare</Button></div></>}
       {table && <>
         <DataTable caption="Comparison of saved backtests (unranked)" rows={table.rows} pageSizes={[25, 50]} rowKey={(r: any, i) => r.id + r.window + i}
           cols={[{ key: 'strategy', label: 'Strategy', render: (r: any) => names[r.id] ?? r.strategy }, { key: 'window', label: 'Window' }, { key: 'start', label: 'Period', render: (r: any) => `${r.start} to ${r.end}` },

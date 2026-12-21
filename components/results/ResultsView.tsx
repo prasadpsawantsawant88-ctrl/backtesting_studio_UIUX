@@ -65,7 +65,12 @@ export function ResultsView({ result }: { result: Result }) {
       {synthetic && <SyntheticRibbon />}
       {slot && createPortal(<ExportMenu result={result} runLabel={run.label} />, slot)}
       <Card>
-        <Tabs tabs={TABS} active={tab} onChange={setTab} />
+        <div className="hidden lg:block"><Tabs tabs={TABS} active={tab} onChange={setTab} /></div>
+        <label className="lg:hidden flex items-center gap-3 p-4 border-b border-line">View
+          <select className="flex-1 min-w-0 bg-surface border border-line p-2" value={tab} onChange={e=>setTab(e.target.value)}>
+            {TABS.map(t=><option value={t.id} key={t.id}>{t.label}</option>)}
+          </select>
+        </label>
         <div className="px-4 lg:px-[22px] py-3 border-b border-line flex flex-wrap items-center gap-x-4 gap-y-2 text-chip text-muted" aria-label="Assumptions">
           <EvalBadge kind={evalKind(run.label)} locked={run.label === 'test'} /><span className="font-semibold text-body">{result.strategy.name}</span><span>{result.strategy.instrument}</span>
           <span>Signals on completed bar, filled at next open</span><span>Commission {rate(a.commission_rate_per_side * 100)} + slippage {rate(a.slippage_rate_per_side * 100)} per side</span>

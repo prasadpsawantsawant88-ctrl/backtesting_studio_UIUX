@@ -1,20 +1,21 @@
 'use client';
 import {onDownload} from '@/lib/exports';
-// App shell from the design spec: 199px sidebar, page title + split button, one white card for content.
+// Group destinations by task. Keep mobile and desktop navigation in sync.
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Icon, Logo, type IconName } from './Icons';
-import { Banner, Button, Menu, MenuItem, Toasts, cx } from './ui';
+import { Banner, Button, Toasts, cx } from './ui';
 import { useApp } from '@/lib/state';
 
-const GROUPS: { items: [string, string, IconName][]; gapBefore: number }[] = [
-  { gapBefore: 0, items: [['/', 'Dashboard', 'dashboard'], ['/new/', 'New Backtest', 'new']] },
-  { gapBefore: 28, items: [['/builder/', 'Strategy Builder', 'builder'], ['/library/', 'Strategy Library', 'library'], ['/results/', 'Backtest Results', 'results']] },
-  { gapBefore: 28, items: [['/compare/', 'Strategy Comparison', 'compare'], ['/universe/', 'Top 100 Scan', 'dashboard'], ['/saved/', 'Saved Research', 'saved']] },
+const GROUPS: { title:string; items:[string,string,IconName][] }[] = [
+ {title:'',items:[['/', 'Dashboard','dashboard']]},
+ {title:'Test',items:[['/new/','New backtest','new'],['/universe/','Top 100 scan','dashboard']]},
+ {title:'Strategies',items:[['/library/','Library','library'],['/builder/','Builder','builder']]},
+ {title:'Research',items:[['/saved/','Run history','saved'],['/results/','Latest results','results'],['/compare/','Compare runs','compare']]},
 ];
-const BOTTOM: [string, string, IconName][] = [['/settings/', 'Data Sources and Settings', 'settings'], ['/help/', 'Help', 'help'], ['/account/', 'Account', 'account']];
-const TITLES: Record<string, string> = { '/': 'Dashboard', '/new': 'New backtest', '/builder': 'Strategy builder', '/library': 'Strategy library', '/results': 'Backtest results', '/compare': 'Strategy comparison', '/saved': 'Saved research', '/universe': 'Top 100 scan', '/settings': 'Data sources and settings', '/help': 'Help', '/account': 'Account' };
+const BOTTOM: [string, string, IconName][] = [['/settings/', 'Settings', 'settings'], ['/help/', 'Help', 'help'], ['/account/', 'Account', 'account']];
+const TITLES: Record<string, string> = { '/': 'Dashboard', '/new': 'New backtest', '/builder': 'Strategy builder', '/library': 'Strategy library', '/results': 'Backtest results', '/compare': 'Compare runs', '/batch':'Batch results', '/saved': 'Run history', '/universe': 'Top 100 scan', '/settings': 'Data sources and settings', '/help': 'Help', '/account': 'Account' };
 
 function NavItem({ href, label, icon, active, rail, onClick }: { href: string; label: string; icon: IconName; active: boolean; rail: boolean; onClick: () => void }) {
   return (
@@ -36,24 +37,39 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => { try { setRail(localStorage.getItem('rail') === '1'); } catch {} }, []);
   const toggleRail = () => setRail(r => { try { localStorage.setItem('rail', r ? '0' : '1'); } catch {} return !r; });
   const active = (href: string) => (href === '/' ? path === '/' : path === href.replace(/\/$/, ''));
-  const showRail = rail;
+  const [mobile,setMobile]=useState(false);
+  useEffect(()=>{
+    const query=matchMedia('(max-width: 1023px)');
+    const resize=()=>{setMobile(query.matches);setDrawer(false)};
+    resize();query.addEventListener('change',resize);
+    return ()=>query.removeEventListener('change',resize);
+  },[]);
+  useEffect(()=>{
+    if(!drawer)return;
+    const close=(e:KeyboardEvent)=>{if(e.key==='Escape')setDrawer(false)};
+    document.addEventListener('keydown',close);
+    document.querySelector<HTMLButtonElement>('aside button')?.focus();
+    return ()=>{document.removeEventListener('keydown',close);document.querySelector<HTMLButtonElement>('[aria-label="Open navigation"]')?.focus()};
+  },[drawer]);
+  const showRail = rail && !mobile;
 
   return (
     <div className="relative bg-canvas lg:flex min-h-screen lg:min-h-[calc(100vh-46px)]">
       {drawer && <div className="fixed inset-0 bg-black/30 z-40 lg:hidden" onClick={() => setDrawer(false)} aria-hidden />}
-      <aside aria-label="Primary" className={cx('bg-surface flex flex-col shrink-0 z-50 transition-[width,transform] duration-[180ms]',
+      <aside inert={mobile&&!drawer} aria-label="Primary" className={cx('bg-surface overflow-y-auto lg:sticky lg:top-0 lg:h-screen flex flex-col shrink-0 z-50 transition-[width,transform] duration-[180ms]',
         'max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:w-[199px]', drawer ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full', showRail ? 'lg:w-[56px]' : 'lg:w-[199px]')}>
-        <div className="relative h-[98px] shrink-0">
-          <button aria-label="Collapse or expand sidebar" onClick={() => (window.innerWidth < 1024 ? setDrawer(false) : toggleRail())} className="absolute left-[31px] top-[26px] w-4 h-[11px] max-lg:min-h-[40px]" style={{ left: showRail ? 20 : 31 }}>
+        <div className="relative h-[74px] shrink-0">
+          <button aria-label={mobile?"Close navigation":"Collapse or expand sidebar"} onClick={() => (window.innerWidth < 1024 ? setDrawer(false) : toggleRail())} className="absolute left-[31px] top-[26px] w-4 h-[11px] max-lg:min-h-[40px]" style={{ left: showRail ? 20 : 31 }}>
             {[0, 5, 10].map(y => <span key={y} className="absolute left-0 w-4 h-[1.4px] bg-[#9a9a9a]" style={{ top: y }} />)}
           </button>
           {!showRail && <div className="absolute left-[71px] top-[17px]"><Logo /></div>}
         </div>
         <nav className="flex flex-col flex-1 pb-4">
           {GROUPS.map((g, gi) => (
-            <div key={gi} style={{ marginTop: g.gapBefore }}>
+            <div key={gi} className={gi?'mt-3':''}>
+              {g.title&&!showRail&&<div className="ml-7 mb-1 text-chip font-semibold text-muted">{g.title}</div>}
               {g.items.map(([href, label, icon], i) => (
-                <div key={href} style={gi === 0 && i === 1 ? { marginTop: 16 } : undefined}>
+                <div key={href} >
                   <NavItem href={href} label={label} icon={icon} active={active(href)} rail={showRail} onClick={() => setDrawer(false)} />
                 </div>
               ))}
@@ -66,23 +82,13 @@ export function Shell({ children }: { children: ReactNode }) {
         </nav>
       </aside>
 
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="flex items-start gap-3 px-4 lg:pl-[18px] lg:pr-[17px] pt-4 lg:pt-[21px] min-h-[85px] pb-4 lg:pb-0">
-          <button aria-label="Open navigation" onClick={() => setDrawer(true)} className="lg:hidden w-10 h-10 -ml-2 flex items-center justify-center"><Icon name="dashboard" /></button>
+      <div inert={drawer} className="flex-1 min-w-0 flex flex-col">
+        <header className="flex flex-wrap items-start gap-3 px-4 lg:pl-[18px] lg:pr-[17px] pt-4 lg:pt-[21px] min-h-[85px] pb-4 lg:pb-0">
+          <button aria-label="Open navigation" aria-expanded={drawer} onClick={() => setDrawer(true)} className="lg:hidden w-10 h-10 -ml-2 flex items-center justify-center"><Icon name="dashboard" /></button>
           <h1 className="text-page font-normal text-text m-0 truncate">{TITLES[path] ?? 'Backtesting Studio'}</h1>
           <div className="flex-1" />
-          <div id="header-slot" className="flex items-center gap-2 mt-[3px] lg:mt-[3px]" />
-          <Menu trigger={({ toggle, open }) => (
-            <Button variant="primary" className="min-w-[81px] mt-[3px]" aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
-              <span className="max-sm:hidden">New backtest</span><span className="sm:hidden">New</span>
-              <span aria-hidden className="max-sm:hidden ml-2 inline-block" style={{ width: 0, height: 0, borderLeft: '4px solid transparent', borderRight: '4px solid transparent', borderTop: '5px solid #fff' }} />
-            </Button>)}>
-            {close => <>
-              <MenuItem onClick={() => { close(); router.push('/new/'); }}>New backtest</MenuItem>
-              <MenuItem onClick={() => { close(); router.push('/builder/'); }}>New strategy</MenuItem>
-              <MenuItem onClick={() => { close(); router.push('/compare/'); }}>New comparison</MenuItem>
-            </>}
-          </Menu>
+          <div id="header-slot" className="empty:hidden max-sm:order-last max-sm:w-full flex items-center gap-2 mt-[3px] lg:mt-[3px]" />
+          {path!=='/new' && <Button variant="primary" onClick={()=>router.push('/new/')}><span className="max-sm:hidden">New backtest</span><span className="sm:hidden">New</span></Button>}
         </header>
         <div className="px-5 pb-2 text-chip text-muted">UI preview · Synthetic examples only. Changes are stored in this browser. Runs replay sample results.</div>
         <main className="flex-1 mx-0 lg:ml-[18px] lg:mr-[17px] bg-surface border border-line min-w-0">

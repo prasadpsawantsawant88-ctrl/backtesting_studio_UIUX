@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Banner, Button, Card, Chip, Empty, Skeleton } from '@/components/ui';
+import { Input, Button, Card, Chip, Empty, Skeleton } from '@/components/ui';
 import { DataTable } from '@/components/DataTable';
 import { api } from '@/lib/api';
 import { useApp } from '@/lib/state';
@@ -9,6 +9,8 @@ import { dateOnly } from '@/lib/format';
 
 export default function Saved() {
   const { toast } = useApp(); const [rows, setRows] = useState<any[] | null>(null);
+  const [search,setSearch]=useState('');
+  const [selected,setSelected]=useState<string[]>([]);
   const load = () => api('/api/backtests').then(setRows).catch(e => { setRows([]); toast(e.message, 'error'); });
   useEffect(() => { load(); }, []);
   const del = async (id: string) => { if (!confirm('Delete this saved backtest permanently?')) return; await api(`/api/backtests/${id}`, { method: 'DELETE' }); toast('Deleted.'); load(); };
@@ -18,13 +20,18 @@ export default function Saved() {
     load();
   };
   if (rows == null) return <Skeleton h={200} />;
+  const visible=rows.filter(r=>(r.name+' '+r.instrument).toLowerCase().includes(search.trim().toLowerCase()));
+  const ids=selected.filter(id=>rows.some(r=>r.id===id));
   return (
-    <Card><div className="p-4 lg:pl-[22px] lg:pr-[56px] grid gap-4">
-      <Banner kind="info">Runs on synthetic demo data are never listed here.</Banner>
+    <Card><div className="p-4 lg:pl-[22px] lg:pr-[56px] grid grid-cols-1 gap-4">
+      <Input type="search" aria-label="Search runs" placeholder="Find a run by symbol or strategy" value={search} onChange={e=>setSearch(e.target.value)}/>
+      <div className="flex flex-wrap items-center gap-3"><span>{ids.length} of 6 selected</span>
+      {ids.length>=2?<Link className="text-primary underline" href={'/compare/?ids='+ids.join(',')}>Compare selected</Link>:<span className="text-muted">Select at least two runs to compare.</span>}
+      {!!ids.length&&<Button onClick={()=>setSelected([])}>Clear selection</Button>}</div>
       {rows.length > 0 && <div className="flex justify-end"><Button variant="danger" onClick={clear}>Clear all saved research</Button></div>}
       {rows.length === 0 ? <Empty icon="saved" text="Nothing saved yet. Every completed backtest appears here." action={<Link href="/new/"><Button variant="primary">New backtest</Button></Link>} /> :
-        <DataTable caption="Saved backtests" rows={rows} initialSort={{ key: 'created_at', desc: true }} rowKey={r => r.id}
-          cols={[{ key: 'name', label: 'Strategy' }, { key: 'instrument', label: 'Instrument' }, { key: 'created_at', label: 'Created', render: r => dateOnly(r.created_at) },
+        <DataTable caption="Saved backtests" rows={visible} initialSort={{ key: 'created_at', desc: true }} rowKey={r => r.id}
+          cols={[{key:'select',label:'Compare',render:r=><input aria-label={'Select '+r.name+' '+r.instrument} type="checkbox" checked={ids.includes(r.id)} disabled={r.status!=='done'||(ids.length===6&&!ids.includes(r.id))} onChange={()=>setSelected(ids.includes(r.id)?ids.filter(id=>id!==r.id):[...ids,r.id])}/>},{ key: 'name', label: 'Strategy' }, { key: 'instrument', label: 'Instrument' }, { key: 'created_at', label: 'Created', render: r => dateOnly(r.created_at) },
             { key: 'status', label: 'Status', render: r => <Chip>{r.status}</Chip> },
             { key: 'id', label: '', render: r => <span className="flex gap-2">{r.status === 'done' && <Link className="text-primary underline" href={`/results/?id=${r.id}`}>Open</Link>}<button className="text-loss underline" onClick={() => del(r.id)}>Delete</button></span> }]} />}
     </div></Card>

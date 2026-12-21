@@ -34,11 +34,11 @@ function Tile({ label, value, sub }: { label: string; value: React.ReactNode; su
   return <div className="border border-line p-3 min-w-0"><div className="text-chip text-muted">{label}</div><div className="text-[20px] font-semibold num break-words">{value}</div>{sub && <div className="text-chip text-muted">{sub}</div>}</div>;
 }
 
-function Rank({ title, rows, k, d = 2, suffix = '' }: { title: string; rows: Row[]; k: string; d?: number; suffix?: string }) {
+function Rank({ scan,title, rows, k, d = 2, suffix = '' }: { scan:string; title: string; rows: Row[]; k: string; d?: number; suffix?: string }) {
   return (
     <div className="min-w-0"><h4 className="font-semibold mb-1">{title}</h4>
       <ol className="grid gap-1 text-chip">{rows.length === 0 && <li className="text-muted">Nothing qualifies yet.</li>}
-        {rows.map((r, i) => <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><span className="min-w-0"><Link className="text-primary underline block truncate" href={`/results/?id=${r.backtest_id}`}>{r.company}</Link><span className="text-muted block truncate" title={r.strategy}>{r.strategy}</span></span><strong className="num">{f(r[k], d)}{suffix}</strong></li>)}</ol></div>
+        {rows.map((r, i) => <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><span className="min-w-0"><Link className="text-primary underline block truncate" href={`/results/?id=${r.backtest_id}&scan=${scan}`}>{r.company}</Link><span className="text-muted block truncate" title={r.strategy}>{r.strategy}</span></span><strong className="num">{f(r[k], d)}{suffix}</strong></li>)}</ol></div>
   );
 }
 
@@ -74,8 +74,8 @@ function Results({ run }: { run: Run }) {
         <Field label="Minimum trades for rankings" helper="Results with very few trades are noise, so they are left out of the rankings and the comparison below (the full table still shows them).">
           <Input type="number" min={0} value={minTrades} onChange={e => setMinTrades(Math.max(0, +e.target.value))} className="max-w-[120px]" /></Field>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <Rank title="Top 10 by CAGR" rows={s.rank_cagr} k="cagr_pct" suffix="%" /><Rank title="Top 10 by Sharpe" rows={s.rank_sharpe} k="sharpe" />
-          <Rank title="Top 10 by profit factor" rows={s.rank_profit_factor} k="profit_factor" /><Rank title="Lowest max drawdown" rows={s.rank_max_drawdown} k="max_drawdown_pct" suffix="%" />
+          <Rank scan={run.id} title="Top 10 by CAGR" rows={s.rank_cagr} k="cagr_pct" suffix="%" /><Rank scan={run.id} title="Top 10 by Sharpe" rows={s.rank_sharpe} k="sharpe" />
+          <Rank scan={run.id} title="Top 10 by profit factor" rows={s.rank_profit_factor} k="profit_factor" /><Rank scan={run.id} title="Lowest max drawdown" rows={s.rank_max_drawdown} k="max_drawdown_pct" suffix="%" />
         </div>
         <h4 className="font-semibold">Overall strategy performance comparison</h4>
         <DataTable<CmpRow & Record<string, any>> caption="Strategy comparison across companies" rows={s.strategy_comparison as any} rowKey={r => r.strategy} pageSizes={[10, 25, 50]} initialSort={{ key: 'median_cagr_pct', desc: true }}
@@ -99,7 +99,7 @@ function Results({ run }: { run: Run }) {
           <span className="text-chip text-muted">{rows.length} of {data.rows.length} rows shown</span>
         </div>
         <DataTable<Row> caption="All company and strategy results" rows={rows} rowKey={(r, i) => (r.backtest_id ?? '') + i} pageSizes={[25, 50, 100]} initialSort={{ key: 'sharpe', desc: true }} empty="No result matches the filters."
-          cols={[{ key: 'company', label: 'Company', render: r => <span title={r.symbol}>{r.company}</span> }, { key: 'strategy', label: 'Strategy', render: r => r.backtest_id ? <Link className="text-primary underline" href={`/results/?id=${r.backtest_id}`}>{r.strategy}</Link> : r.strategy },
+          cols={[{ key: 'company', label: 'Company', render: r => <span title={r.symbol}>{r.company}</span> }, { key: 'strategy', label: 'Strategy', render: r => r.backtest_id ? <Link className="text-primary underline" href={`/results/?id=${r.backtest_id}&scan=${run.id}`}>{r.strategy}</Link> : r.strategy },
             { key: 'status', label: 'Status', render: r => <span className={tone(r.status)} title={r.error ?? ''}>{STATUS[r.status] ?? r.status}</span> }, { key: 'activation', label: 'Activation', render: r => <span className="text-chip text-muted">{r.activation}</span> },
             { key: 'start', label: 'From' }, { key: 'end', label: 'To' },
             { key: 'total_return_pct', label: 'Return %', align: 'right', render: r => f(r.total_return_pct) }, { key: 'cagr_pct', label: 'CAGR %', align: 'right', render: r => f(r.cagr_pct) },

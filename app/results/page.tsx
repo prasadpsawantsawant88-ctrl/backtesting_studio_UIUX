@@ -1,4 +1,5 @@
 'use client';
+import {useApp} from '@/lib/state';
 import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -8,6 +9,7 @@ import { api } from '@/lib/api';
 import type { Result } from '@/lib/types';
 
 function Inner() {
+  const {setStrategy,setAsset,setData,setEvaluation}=useApp();
   const params = useSearchParams(); const id = params.get('id'); const batch = params.get('batch');
   const [res, setRes] = useState<Result | null>(null); const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -15,7 +17,7 @@ function Inner() {
     (async () => {
       try {
         let rid = id;
-        if (!rid) { const list = await api<any[]>('/api/backtests'); rid = list[0]?.id; if (!rid) { setErr('empty'); return; } }
+        if (!rid) { const list = await api<any[]>('/api/backtests'); rid = list.find((item:any)=>item.status==='done')?.id; if (!rid) { setErr('empty'); return; } }
         setRes(await api<Result>(`/api/backtests/${rid}/results`));
       } catch (e: any) { setErr(e.message); }
     })();
@@ -25,7 +27,14 @@ function Inner() {
   if (!res) return <div className="grid grid-cols-1 gap-3"><Skeleton h={49} /><Skeleton h={320} /></div>;
   return <div className="grid grid-cols-1 gap-3">
     {batch && <div><Link className="text-primary underline" href={`/batch/?id=${batch}`}>← Back to batch results</Link></div>}
-    <ResultsView result={res} />
+    <nav aria-label="Run actions" className="px-4 pt-3 flex flex-wrap gap-4 text-primary text-base13 [&>a]:underline">
+      {params.get('scan')&&<Link href={'/universe/?run='+encodeURIComponent(params.get('scan')!)}>Back to scan</Link>}
+      <Link href="/saved/">Run history</Link>
+      <Link href={'/compare/?ids='+encodeURIComponent(res.id)}>Compare this run</Link>
+      <Link href="/builder/" onClick={()=>{setAsset(null);setStrategy(res.strategy)}}>Edit strategy</Link>
+      <Link href="/new/#review" onClick={()=>{setAsset(null);setStrategy(res.strategy);if(res.request){setData(res.request.data);setEvaluation({mode:res.evaluation.mode,...res.request.evaluation})}}}>Reuse settings</Link>
+    </nav>
+    <ResultsView key={res.id} result={res} />
   </div>;
 }
 export default function Page() { return <Suspense fallback={<Skeleton h={320} />}><Inner /></Suspense>; }
