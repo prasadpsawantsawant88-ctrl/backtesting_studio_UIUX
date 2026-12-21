@@ -1,4 +1,5 @@
 'use client';
+import {TrackButton} from '@/components/Tracker';
 import {useApp} from '@/lib/state';
 import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
@@ -28,6 +29,7 @@ function Inner() {
   return <div className="grid grid-cols-1 gap-3">
     {batch && <div><Link className="text-primary underline" href={`/batch/?id=${batch}`}>← Back to batch results</Link></div>}
     <nav aria-label="Run actions" className="px-4 pt-3 flex flex-wrap gap-4 text-primary text-base13 [&>a]:underline">
+      {params.get("scan")&&(res as any).signalDay!=null&&<TrackButton id={res.id} scan={params.get("scan")!}/>}
       {params.get('compare')&&<Link href={'/compare/?ids='+encodeURIComponent(params.get('compare')!)}>Back to comparison</Link>}
       {params.get('scan')&&<Link href={'/universe/?run='+encodeURIComponent(params.get('scan')!)}>Back to scan</Link>}
       <Link href="/saved/">Run history</Link>

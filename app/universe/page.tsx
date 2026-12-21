@@ -1,5 +1,7 @@
 'use client';
 // Top 100 run: for each of the Top 100 Nifty 500 companies, backtest only the strategies whose buy rules are true today.
+import {TrackButton} from '@/components/Tracker';
+import {barDate} from '@/lib/signals';
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -83,7 +85,7 @@ function Results({ run }: { run: Run }) {
             { key: 'median_cagr_pct', label: 'Median CAGR %', align: 'right', render: r => f(r.median_cagr_pct) }, { key: 'median_sharpe', label: 'Median Sharpe', align: 'right', render: r => f(r.median_sharpe) },
             { key: 'median_profit_factor', label: 'Median PF', align: 'right', render: r => f(r.median_profit_factor) }, { key: 'median_max_drawdown_pct', label: 'Median max DD %', align: 'right', render: r => f(r.median_max_drawdown_pct) },
             { key: 'median_win_rate_pct', label: 'Median win %', align: 'right', render: r => f(r.median_win_rate_pct, 1) }, { key: 'pct_companies_profitable', label: '% profitable', align: 'right', render: r => f(r.pct_companies_profitable, 0) }]} />
-        <h4 className="font-semibold">Every company and strategy</h4>
+        <h4 id="matches" className="font-semibold">Filter scan results</h4>
         <div className="grid gap-2 grid-cols-2 md:grid-cols-4 xl:grid-cols-7">
           <Field label="Company"><Input value={flt.company} onChange={setF('company')} placeholder="name or symbol" /></Field>
           <Field label="Strategy"><Input value={flt.strategy} onChange={setF('strategy')} placeholder="name" /></Field>
@@ -98,8 +100,10 @@ function Results({ run }: { run: Run }) {
           <a href={`/api/universe/runs/${run.id}/export?format=csv`}><Button>Export CSV</Button></a>
           <span className="text-chip text-muted">{rows.length} of {data.rows.length} rows shown</span>
         </div>
-        <DataTable<Row> caption="All company and strategy results" rows={rows} rowKey={(r, i) => (r.backtest_id ?? '') + i} pageSizes={[25, 50, 100]} initialSort={{ key: 'sharpe', desc: true }} empty="No result matches the filters."
-          cols={[{ key: 'company', label: 'Company', render: r => <span title={r.symbol}>{r.company}</span> }, { key: 'strategy', label: 'Strategy', render: r => r.backtest_id ? <Link className="text-primary underline" href={`/results/?id=${r.backtest_id}&scan=${run.id}`}>{r.strategy}</Link> : r.strategy },
+        <h3 className="text-section font-semibold">{(run as any).signalDay!=null?'Entry matches · '+barDate((run as any).signalDay):'Archived sample results'}</h3>
+        <p className="text-base13 text-muted">{(run as any).signalDay!=null?'Save a strategy to start a simulated holding. Its exit signal will appear on your dashboard.':'Run a new scan to enable indicator tracking.'}</p>
+        <DataTable<Row> caption="Company and strategy results" rows={rows} rowKey={(r, i) => (r.backtest_id ?? '') + i} pageSizes={[25, 50, 100]} initialSort={{ key: 'sharpe', desc: true }} empty="No result matches the filters."
+          cols={[{ key: 'company', label: 'Company', render: r => <div className="py-2"><strong>{r.symbol}</strong><div className="max-w-[145px] truncate text-chip text-muted" title={r.company}>{r.company}</div></div> },{key:'track',label:'Dashboard',render:r=>r.backtest_id&&r.signalDay!=null?<TrackButton id={r.backtest_id} scan={run.id} />:'—'}, { key: 'strategy', label: 'Strategy', render: r => r.backtest_id ? <Link className="text-primary underline" href={`/results/?id=${r.backtest_id}&scan=${run.id}`}>{r.strategy}</Link> : r.strategy },
             { key: 'status', label: 'Status', render: r => <span className={tone(r.status)} title={r.error ?? ''}>{STATUS[r.status] ?? r.status}</span> }, { key: 'activation', label: 'Activation', render: r => <span className="text-chip text-muted">{r.activation}</span> },
             { key: 'start', label: 'From' }, { key: 'end', label: 'To' },
             { key: 'total_return_pct', label: 'Return %', align: 'right', render: r => f(r.total_return_pct) }, { key: 'cagr_pct', label: 'CAGR %', align: 'right', render: r => f(r.cagr_pct) },
@@ -131,7 +135,9 @@ function Dashboard({ id }: { id: string }) {
         <div className="grid gap-3 grid-cols-[minmax(0,1fr)]">
           <div><div className="flex justify-between text-chip"><span>Overall progress: {c.companies_done} / {c.companies_total} companies</span><span className="num">{pct}%</span></div>
             <div className="h-3 bg-canvas border border-line" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-primary" style={{ width: `${pct}%` }} /></div></div>
-          <p className="text-chip text-muted">{run.message}</p>
+          <div className="flex flex-wrap gap-4"><span className="text-chip text-muted">{run.message}</span>
+          <a className="text-primary underline" href="#matches">Jump to matches</a>
+          <Link className="text-primary underline" href="/">Tracked strategies</Link></div>
           <div className="grid gap-2 grid-cols-2 md:grid-cols-4">
             <Tile label="Total companies" value={c.companies_total} /><Tile label="Completed" value={c.companies_done} /><Tile label="Remaining" value={c.companies_total - c.companies_done} /><Tile label="Elapsed" value={dur(run.elapsed_s)} />
             <Tile label="Currently processing" value={cur.company ?? 'none'} /><Tile label="Current strategy" value={cur.strategy ?? 'none'} />
@@ -174,7 +180,7 @@ function Setup() {
     setBusy(true);
     try {
       const r = await api<{ id: string }>('/api/universe/runs', { method: 'POST', body: {
-        base: { timeframe: f1.timeframe, initial_capital: f1.capital, benchmark: f1.benchmark || null, costs: { commission_rate: f1.commission / 100, slippage_rate: f1.slippage / 100 }, position_sizing: strategy.position_sizing, leverage: strategy.leverage ?? 1 },
+        base: { timeframe: "1d", initial_capital: f1.capital, benchmark: f1.benchmark || null, costs: { commission_rate: f1.commission / 100, slippage_rate: f1.slippage / 100 }, position_sizing: strategy.position_sizing, leverage: strategy.leverage ?? 1 },
         data: { start: f1.start, provider: 'yfinance', adjusted: data.adjusted }, evaluation: f1.split ? { mode: 'split', train: 0.6, val: 0.2 } : { mode: 'single' },
         pool: { presets: f1.presets, saved: f1.saved }, include_today: f1.today, max_active_per_company: f1.maxActive, max_companies: f1.maxCompanies } });
       router.push(`/universe/?run=${r.id}`);
@@ -185,7 +191,7 @@ function Setup() {
   const tick = (k: 'split' | 'presets' | 'saved' | 'today') => (e: React.ChangeEvent<HTMLInputElement>) => setF1(x => ({ ...x, [k]: e.target.checked }));
   return (
     <div className="grid gap-4 grid-cols-[minmax(0,1fr)]">
-      <Banner kind="info" title="How this works">For each of the Top 100 companies, one after another, the app checks every preset and every saved strategy against the latest completed bar. A strategy whose buy conditions are true today is ACTIVE for that company. Only the active ones are backtested, with the settings below, using the same engine as every other backtest. Research only: nothing is traded and a buy signal is not advice.</Banner>
+      <Banner kind="info" title="Daily signal preview">Only companies matching an entry rule on the latest simulated weekday appear in the results. Save a company and strategy to follow its indicators and exit rule on the dashboard. Returns and risk metrics are sample backtests. No live prices or trades.</Banner>
       <Section title="1. The companies">
         {top && <div className="grid gap-2">
           <p className="text-chip">{top.count} companies · source: <strong>{top.source}</strong> · as of {top.as_of ?? 'unknown'}{top.age_days != null ? ` (${top.age_days} days old${top.stale ? ', stale' : ''})` : ''}</p>
@@ -200,7 +206,7 @@ function Setup() {
       <Section title="2. Backtest settings (the same engine and defaults as New Backtest)">
         <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Backtest start date"><Input type="date" value={f1.start} onChange={set('start')} /></Field>
-          <Field label="Bar size"><Select value={f1.timeframe} onChange={set('timeframe')}><option value="1d">Daily</option><option value="1wk">Weekly</option><option value="1mo">Monthly</option></Select></Field>
+          <Field label="Bar size"><Select disabled value="1d"><option value="1d">Daily preview</option></Select></Field>
           <Field label="Starting capital per backtest"><Input type="number" min={1} value={f1.capital} onChange={set('capital')} /></Field>
           <Field label="Benchmark" helper="Needed by relative-strength presets; empty skips them."><Input value={f1.benchmark} onChange={set('benchmark')} /></Field>
           <Field label="Commission per side"><Input type="number" step="any" suffix="%" value={f1.commission} onChange={set('commission')} /></Field>
@@ -209,12 +215,11 @@ function Setup() {
           <Field label="Max active strategies per company" helper="0 = backtest every active one."><Input type="number" min={0} value={f1.maxActive} onChange={set('maxActive')} /></Field>
         </div>
         <div className="grid gap-1 mt-3 text-[14px]">
-          <label className="flex gap-2 items-center"><input type="checkbox" checked={f1.presets} onChange={tick('presets')} />Check all preset strategies (119)</label>
-          <label className="flex gap-2 items-center"><input type="checkbox" checked={f1.saved} onChange={tick('saved')} />Check my saved strategies too</label>
+          <label className="flex gap-2 items-center"><input type="checkbox" checked={f1.presets} onChange={tick('presets')} />Check five demo rules · SMA 20 over 50, SMA 50 over 20, EMA, RSI and MACD</label>
+          <label className="flex gap-2 items-center"><input type="checkbox" checked={f1.saved} onChange={tick('saved')} />Include compatible saved strategies · long-only indicator rules without extra risk stops</label>
           <label className="flex gap-2 items-center"><input type="checkbox" checked={f1.split} onChange={tick('split')} />Train / validation / test split (rankings use the Validation window)</label>
-          <label className="flex gap-2 items-center"><input type="checkbox" checked={f1.today} onChange={tick('today')} />Include today's bar (only after the market has closed)</label>
         </div>
-        <p className="text-chip text-muted mt-2">Position sizing and leverage come from your New Backtest settings. A full run can take a long time and uses disk space (each backtest keeps its full result, but not the interactive native chart). It runs one company and one backtest at a time. Closing the app interrupts it; open this page and Resume.</p>
+        <p className="text-chip text-muted">The preview uses synthetic weekday closes and checks SMA, EMA, RSI and MACD rules. Open an earlier scan to see the matches on its original date.</p>
         <div className="mt-3"><Button variant="primary" onClick={start} disabled={busy || (!f1.presets && !f1.saved)}>{busy ? 'Starting…' : 'Start the Top 100 run'}</Button></div>
       </Section>
       {runs.length > 0 && <Section title="Previous runs">

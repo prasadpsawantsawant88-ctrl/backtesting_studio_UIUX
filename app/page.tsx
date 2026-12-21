@@ -1,4 +1,5 @@
 'use client';
+import {Tracker} from '@/components/Tracker';
 import {readDraft,type Draft} from '@/lib/draft';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -15,6 +16,7 @@ export default function Dashboard() {
   useEffect(() => { api('/api/backtests').then(setRuns).catch(() => setRuns([])); api('/api/watchlist').then(setWatch).catch(() => {}); }, []);
   return (
     <Card>
+      <Tracker />
       <Split
         left={<>
           <Section title="Recent backtests" right={<Link href="/saved/" className="text-base13 text-primary underline">Run history</Link>} />

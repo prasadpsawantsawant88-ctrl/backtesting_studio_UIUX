@@ -1,3 +1,4 @@
+import {barDate,latestBar,evaluate,reverseSma,supported} from './signals';
 // Browser-only adapter. Keep sample price series out of localStorage.
 type Item = Record<string, any>;
 const cache = new Map<string, Promise<any>>();
@@ -52,6 +53,7 @@ async function result(t: Item) {
     ...r,
     request:t.request??r.request,
     id: t.id,
+    signalDay:t.signalDay,
     created_at: t.created_at,
     strategy: t.strategy,
     description: t.strategy.description,
@@ -368,34 +370,29 @@ async function universe(
   if (!key && !b.base) return list.map(status);
   if (!key) {
     const pool = [
-      ...(b.pool.presets ? samples.map((k) => d.defs[k]) : []),
-      ...(b.pool.saved ? saved.map((s) => s.definition) : []),
+      ...(b.pool.presets ? [...samples.map(k=>d.defs[k]),reverseSma(d.defs.sma_crossover)] : []),
+      ...(b.pool.saved ? saved.map(s=>s.definition) : []),
     ];
-    if (!pool.length) throw Error('Select presets or save a strategy first.');
-    const jobs: Item[] = [];
-    const companies = d.top.companies
-      .slice(0, b.max_companies || 100)
-      .map((c: Item, i: number) => {
-        const t = ticket(
-          { ...pool[i % pool.length], ...b.base, instrument: c.symbol },
-          b.evaluation.mode === 'split',
-        );
+    const usable=pool.filter(supported);
+    if(!usable.length)throw Error('Select the demo presets or save a supported long-only rule.');
+    const day=latestBar();
+    const jobs:Item[]=[];
+    const companies=d.top.companies.slice(0,b.max_companies||100).map((c:Item)=>{
+      const matched:Item[]=[];
+      for(const template of usable){
+        const strategy={...template,...b.base,instrument:c.symbol};
+        const signal=evaluate(strategy,day,day);
+        const bar=signal.bar(day);
+        if(!bar.buy||bar.sell)continue;
+        const t={...ticket(strategy,b.evaluation.mode==='split'),signalDay:day};
         jobs.push(t);
-        return {
-          ...c,
-          status: 'done',
-          scan: { checked: pool.length, active: 1, bar_date: '2025-12-31' },
-          strategies: [
-            {
-              name: t.name,
-              id: t.id,
-              status: 'done',
-              activation: 'Synthetic example',
-            },
-          ],
-        };
-      });
-    const n = jobs.length;
+        matched.push({name:t.name,id:t.id,status:'done',activation:signal.entry});
+        if(b.max_active_per_company>0&&matched.length>=b.max_active_per_company)break;
+      }
+      return {...c,status:matched.length?'done':'no_active',scan:{checked:usable.length,active:matched.length,bar_date:barDate(day)},strategies:matched};
+    });
+    const n=companies.length;
+    const active=companies.filter((c:Item)=>c.strategies.length).length;
     const run = {
       id: uid(),
       status: 'done',
@@ -406,16 +403,17 @@ async function universe(
       config: b,
       universe: d.top,
       current: { active: 0, done: 0 },
-      notes: ['One sample per company. No live signals.'],
+      signalDay:day,
+      notes: [barDate(day)+' · Simulated daily entry matches. Performance figures replay sample backtests and are independent of these signals.',...(pool.length>usable.length?[(pool.length-usable.length)+' unsupported saved rules skipped.']:[])],
       log: ['Loaded sample results.'],
       counts: {
         companies_total: n,
         companies_done: n,
-        companies_ok: n,
-        companies_no_active: 0,
+        companies_ok: active,
+        companies_no_active: n-active,
         companies_failed: 0,
-        active_found: n,
-        backtests_ok: n,
+        active_found: jobs.length,
+        backtests_ok: jobs.length,
         backtests_failed: 0,
         backtests_skipped: 0,
       },
@@ -432,10 +430,10 @@ async function universe(
   }
   if (action !== 'results') return status(t);
   const rows: Item[] = await Promise.all(
-    t.companies.map(async (c: Item) => {
-      const a = c.strategies[0],
-        job = runs.find((r) => r.id === a.id);
-      const w = job ? (await result(job)).runs.at(-1) : null;
+    t.companies.flatMap((c:Item)=>c.strategies.filter((a:Item)=>t.signalDay==null||runs.some(r=>r.id===a.id)).map(async (a:Item) => {
+      const job = runs.find((r) => r.id === a.id);
+      const windows=job?(await result(job)).runs:[];
+      const w=windows.find((x:Item)=>x.label==='validation')??windows.at(-1);
       return {
         ...(w ? metrics(w) : {}),
         company: c.name,
@@ -444,9 +442,9 @@ async function universe(
         section: 'Preview',
         status: w ? 'done' : 'skipped',
         activation: a.activation,
-        backtest_id: job?.id,
+        backtest_id: job?.id,signalDay:t.signalDay,
       };
-    }),
+    })),
   );
   const min = Number(q.get('min_trades') || 5),
     eligible = rows.filter((r) => r.n_trades >= min);
@@ -498,7 +496,7 @@ async function universe(
       rank_sharpe: rank('sharpe'),
       rank_profit_factor: rank('profit_factor'),
       rank_max_drawdown: rank('max_drawdown_pct'),
-      no_active: [],
+      no_active: t.companies.filter((c:Item)=>!c.strategies.length).map((c:Item)=>({...c,company:c.name})),
       failed_companies: [],
     },
   };

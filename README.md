@@ -39,3 +39,7 @@ Use Node 22 or 24 and run `npm ci`, then `npm run dev`. Open [localhost](http://
 Wizard steps and result sections support browser Back and Forward. Setup links with a draft ID refer to session storage in the current tab. Dashboard Continue restores the most recently active unfinished setup. Starting fresh uses the default strategy and clears the instrument in the new setup. Completed runs are available in Run history.
 
 To verify recovery, select two strategies, refresh at review and confirm that both are still selected. Submit, refresh during progress, then reopen the batch from Run history. Compare two runs, refresh and open either result from the comparison table. Back to comparison should restore both selected IDs. Run and comparison URLs depend on the browser's locally stored examples.
+
+## Top 100 tracking
+
+[Tracking workflow, simulation limits and Python integration plan](TRACKING.md)
