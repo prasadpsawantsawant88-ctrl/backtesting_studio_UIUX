@@ -1,6 +1,7 @@
 'use client';
 import {TrackButton} from '@/components/Tracker';
 import {useApp} from '@/lib/state';
+import {supported} from '@/lib/signals';
 import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -29,13 +30,13 @@ function Inner() {
   return <div className="grid grid-cols-1 gap-3">
     {batch && <div><Link className="text-primary underline" href={`/batch/?id=${batch}`}>← Back to batch results</Link></div>}
     <nav aria-label="Run actions" className="px-4 pt-3 flex flex-wrap gap-4 text-primary text-base13 [&>a]:underline">
-      {params.get("scan")&&(res as any).signalDay!=null&&<TrackButton id={res.id} scan={params.get("scan")!}/>}
+      <TrackButton id={res.id} scan={params.get("scan")||""} canTrack={res.strategy.timeframe==="1d"&&supported(res.strategy)}/>
       {params.get('compare')&&<Link href={'/compare/?ids='+encodeURIComponent(params.get('compare')!)}>Back to comparison</Link>}
       {params.get('scan')&&<Link href={'/universe/?run='+encodeURIComponent(params.get('scan')!)}>Back to scan</Link>}
       <Link href="/saved/">Run history</Link>
       <Link href={'/compare/?ids='+encodeURIComponent(res.id)}>Compare this run</Link>
       <Link href="/builder/" onClick={()=>{setAsset(null);setStrategy(res.strategy)}}>Edit strategy</Link>
-      <Link href="/new/#review" onClick={()=>{setAsset(null);setStrategy(res.strategy);if(res.request){setData(res.request.data);setEvaluation({mode:res.evaluation.mode,...res.request.evaluation})}}}>Reuse settings</Link>
+      <Link href="/new/#configure" onClick={()=>{setAsset(null);setStrategy(res.strategy);if(res.request){setData(res.request.data);setEvaluation({mode:res.evaluation.mode,...res.request.evaluation})}}}>Edit and rerun</Link>
     </nav>
     <ResultsView key={res.id} result={res} />
   </div>;

@@ -2,6 +2,7 @@
 // Top 100 run: for each of the Top 100 Nifty 500 companies, backtest only the strategies whose buy rules are true today.
 import {TrackButton} from '@/components/Tracker';
 import {barDate} from '@/lib/signals';
+import {Modes} from '@/components/Modes';
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -172,6 +173,17 @@ function Setup() {
   const [busy, setBusy] = useState(false);
   const [f1, setF1] = useState({ start: data.start, capital: strategy.initial_capital ?? 100000, commission: +((strategy.costs?.commission_rate ?? 0.001) * 100).toFixed(4), slippage: +((strategy.costs?.slippage_rate ?? 0.0005) * 100).toFixed(4),
     benchmark: strategy.benchmark ?? '^NSEI', timeframe: ['1d', '1wk', '1mo'].includes(strategy.timeframe ?? '1d') ? (strategy.timeframe ?? '1d') : '1d', split: evaluation.mode === 'split', presets: true, saved: true, today: false, maxActive: 0, maxCompanies: 100 });
+
+  const [loaded,setLoaded]=useState(false);
+  useEffect(()=>{
+    try{const stored=sessionStorage.getItem('bs.scanForm');if(stored)setF1(JSON.parse(stored))}catch{}
+    setLoaded(true);
+  },[]);
+  useEffect(()=>{if(loaded)sessionStorage.setItem('bs.scanForm',JSON.stringify(f1))},[loaded,f1]);
+  const problem=!Number.isInteger(f1.maxCompanies)||f1.maxCompanies<1||f1.maxCompanies>100?'Select 1 to 100 companies.':
+    !f1.start||f1.start>=new Date().toISOString().slice(0,10)?'Choose a start date before today.':
+    f1.capital<=0?'Enter positive starting capital.':f1.commission<0||f1.slippage<0||f1.maxActive<0||!Number.isInteger(f1.maxActive)?'Review advanced settings.':
+    !f1.presets&&!f1.saved?'Choose at least one strategy source.':'';
   const loadTop = useCallback(() => api<Top100>('/api/universe/top100').then(setTop).catch(() => setTop(null)), []);
   useEffect(() => { loadTop(); api<any[]>('/api/universe/runs').then(setRuns).catch(() => {}); }, [loadTop]);
   const refreshing = top?.refresh?.state === 'running';
@@ -191,8 +203,9 @@ function Setup() {
   const tick = (k: 'split' | 'presets' | 'saved' | 'today') => (e: React.ChangeEvent<HTMLInputElement>) => setF1(x => ({ ...x, [k]: e.target.checked }));
   return (
     <div className="grid gap-4 grid-cols-[minmax(0,1fr)]">
+      <Modes mode="scan" disabled={busy}/>
       <Banner kind="info" title="Daily signal preview">Only companies matching an entry rule on the latest simulated weekday appear in the results. Track a match to follow it on your dashboard. Saving only adds it to the strategy library. Returns and risk metrics are sample backtests. No live prices or trades.</Banner>
-      <Section title="1. The companies">
+      <Section title="Company universe">
         {top && <div className="grid gap-2">
           <p className="text-chip">{top.count} companies · source: <strong>{top.source}</strong> · as of {top.as_of ?? 'unknown'}{top.age_days != null ? ` (${top.age_days} days old${top.stale ? ', stale' : ''})` : ''}</p>
           {top.warning && <Banner kind="warn" title="Using a fallback list">{top.warning}</Banner>}
@@ -203,24 +216,34 @@ function Setup() {
               cols={[{ key: 'rank', label: '#', align: 'right' }, { key: 'name', label: 'Company' }, { key: 'symbol', label: 'Symbol' }, { key: 'sector', label: 'Sector' }, { key: 'market_cap', label: 'Market cap (Cr)', align: 'right', render: r => r.market_cap ? (r.market_cap / 1e7).toLocaleString('en-IN', { maximumFractionDigits: 0 }) : 'n/a' }]} /></details>
         </div>}
       </Section>
-      <Section title="2. Backtest settings (the same engine and defaults as New Backtest)">
-        <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label="Backtest start date"><Input type="date" value={f1.start} onChange={set('start')} /></Field>
-          <Field label="Bar size"><Select disabled value="1d"><option value="1d">Daily preview</option></Select></Field>
+      <Section title="2. Configure scan">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Companies to process" helper="100 = all of the Top 100."><Input type="number" min={1} max={100} value={f1.maxCompanies} onChange={set('maxCompanies')} /></Field>
           <Field label="Starting capital per backtest"><Input type="number" min={1} value={f1.capital} onChange={set('capital')} /></Field>
+          <Field label="Backtest start date"><Input type="date" value={f1.start} onChange={set('start')} /></Field>
+        </div>
+        <details className="border border-line p-3 rounded-pill">
+          <summary className="font-semibold cursor-pointer">Advanced settings · costs, benchmark and limits</summary>
+          <div className="grid gap-3 sm:grid-cols-2 mt-3">
+          <Field label="Bar size"><Select disabled value="1d"><option value="1d">Daily preview</option></Select></Field>
           <Field label="Benchmark" helper="Needed by relative-strength presets; empty skips them."><Input value={f1.benchmark} onChange={set('benchmark')} /></Field>
           <Field label="Commission per side"><Input type="number" step="any" suffix="%" value={f1.commission} onChange={set('commission')} /></Field>
           <Field label="Slippage per side"><Input type="number" step="any" suffix="%" value={f1.slippage} onChange={set('slippage')} /></Field>
-          <Field label="Companies to process" helper="100 = all of the Top 100."><Input type="number" min={1} max={100} value={f1.maxCompanies} onChange={set('maxCompanies')} /></Field>
           <Field label="Max active strategies per company" helper="0 = backtest every active one."><Input type="number" min={0} value={f1.maxActive} onChange={set('maxActive')} /></Field>
         </div>
+        </details>
         <div className="grid gap-1 mt-3 text-[14px]">
           <label className="flex gap-2 items-center"><input type="checkbox" checked={f1.presets} onChange={tick('presets')} />Check five demo rules · SMA 20 over 50, SMA 50 over 20, EMA, RSI and MACD</label>
           <label className="flex gap-2 items-center"><input type="checkbox" checked={f1.saved} onChange={tick('saved')} />Include compatible saved strategies · long-only indicator rules without extra risk stops</label>
           <label className="flex gap-2 items-center"><input type="checkbox" checked={f1.split} onChange={tick('split')} />Train / validation / test split (rankings use the Validation window)</label>
         </div>
+      </Section>
+      <Section title="3. Review and run">
+        <p aria-live="polite" className="font-semibold">{f1.maxCompanies} companies · ₹{f1.capital.toLocaleString('en-IN')} per test · Daily from {f1.start} · {f1.split?'Validation rankings':'Full period'}</p>
+        <p className="text-base13">{[f1.presets?'Five demo rules':'',f1.saved?'Compatible saved strategies':''].filter(Boolean).join(' + ')} · {f1.maxActive||'All'} matches per company · {f1.commission}% commission · {f1.slippage}% slippage</p>
+        {problem&&<p className="text-warn">{problem}</p>}
         <p className="text-chip text-muted">The preview uses synthetic weekday closes and checks SMA, EMA, RSI and MACD rules. Open an earlier scan to see the matches on its original date.</p>
-        <div className="mt-3"><Button variant="primary" onClick={start} disabled={busy || (!f1.presets && !f1.saved)}>{busy ? 'Starting…' : 'Start the Top 100 run'}</Button></div>
+        <div className="mt-3"><Button variant="primary" onClick={start} disabled={busy || !!problem}>{busy ? 'Starting…' : 'Start the Top 100 run'}</Button></div>
       </Section>
       {runs.length > 0 && <Section title="Previous runs">
         <ul className="grid gap-1">{runs.map(r => <li key={r.id} className="flex gap-3 flex-wrap items-center text-[14px]"><Link className="text-primary underline" href={`/universe/?run=${r.id}`}>{r.id}</Link><span className="text-muted">{new Date(r.created_at).toLocaleString('en-IN')}</span>
@@ -231,6 +254,6 @@ function Setup() {
 
 function Inner() {
   const id = useSearchParams().get('run');
-  return id ? <div className="grid gap-3"><Link className="text-primary underline" href="/universe/">← New run or previous runs</Link><Dashboard id={id} /></div> : <Setup />;
+  return id ? <div className="grid gap-3"><Link className="text-primary underline" href="/universe/">← Edit settings or open a previous scan</Link><Dashboard id={id} /></div> : <Setup />;
 }
 export default function Page() { return <Suspense fallback={<p className="text-muted p-4">Loading…</p>}><Inner /></Suspense>; }

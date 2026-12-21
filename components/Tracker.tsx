@@ -17,7 +17,7 @@ export function LibraryTrack({strategy,id}:{strategy:Strategy;id:string}){
   return <Button onClick={()=>{try{track({id:strategy.sourceRun||'library-'+id,strategy,since:latestBar(),...strategy.scanSnapshot});toast('Added to tracked opportunities.')}catch(e:any){toast(e.message,'error')}}}>Track strategy</Button>
 }
 
-export function TrackButton({id,scan}:{id:string;scan:string}){
+export function TrackButton({id,scan,canTrack=true}:{id:string;scan:string;canTrack?:boolean}){
   const {toast}=useApp();
   const {rows}=useBook();
   const [busy,setBusy]=useState(false);
@@ -45,7 +45,7 @@ export function TrackButton({id,scan}:{id:string;scan:string}){
   const item=rows.find(r=>r.id===id||r.id===existing);
   return <div className="flex flex-wrap items-center gap-2 py-1">
     {saved?<Link className="text-primary underline" href="/library/">Saved in library</Link>:<Button disabled={busy} onClick={()=>act(true)}>Save strategy</Button>}
-    {item?<Link className="text-primary underline" href={'/#holding-'+item.id}>View on dashboard</Link>:<Button disabled={busy} onClick={()=>act(false)}>Track strategy</Button>}
+    {!canTrack?null:item?<Link className="text-primary underline" href={'/#holding-'+item.id}>View on dashboard</Link>:<Button disabled={busy} onClick={()=>act(false)}>Track strategy</Button>}
   </div>
 }
 

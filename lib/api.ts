@@ -261,6 +261,8 @@ async function handle(path: string, method: string, b: Item) {
                 ? d.defs[i.preset]
                 : saved.find((s) => s.id === i.saved_id)?.definition),
               instrument: b.base.instrument,
+              benchmark:b.base.benchmark,timeframe:b.base.timeframe,initial_capital:b.base.initial_capital,
+              costs:b.base.costs,position_sizing:b.base.position_sizing,leverage:b.base.leverage,
             },
             b.evaluation.mode === 'split',
           ),
@@ -274,6 +276,7 @@ async function handle(path: string, method: string, b: Item) {
           data: b.data,
           evaluation: b.evaluation,
           instrument: b.base.instrument,
+          setup:{strategy:b.base,picked:b.items.map((i:Item)=>i.preset?'p:'+i.preset:'s:'+i.saved_id)},
           ids: jobs.map((t: Item) => t.id),
         };
         save('runs', [...jobs, ...runs]);

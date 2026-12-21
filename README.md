@@ -36,7 +36,7 @@ Use Node 22 or 24 and run `npm ci`, then `npm run dev`. Open [localhost](http://
 
 ## Navigation and draft recovery
 
-Wizard steps and result sections support browser Back and Forward. Setup links with a draft ID refer to session storage in the current tab. Dashboard Continue restores the most recently active unfinished setup. Starting fresh uses the default strategy and clears the instrument in the new setup. Completed runs are available in Run history.
+Configuration, review and result sections support browser Back and Forward. Setup links with a draft ID refer to session storage in the current tab. Dashboard Continue restores the most recently active unfinished setup. Starting fresh uses the default strategy and clears the instrument in the new setup. Completed runs are available in Run history.
 
 To verify recovery, select two strategies, refresh at review and confirm that both are still selected. Submit, refresh during progress, then reopen the batch from Run history. Compare two runs, refresh and open either result from the comparison table. Back to comparison should restore both selected IDs. Run and comparison URLs depend on the browser's locally stored examples.
 
@@ -49,3 +49,11 @@ To verify recovery, select two strategies, refresh at review and confirm that bo
 The five main areas are Dashboard, Portfolio, Backtesting, Strategies and Research. Settings, Help and Account remain available below them. Select a daily match from Top 100 scan and try Save strategy, Track strategy and Mark as purchased independently. Only confirmed simulated fills affect portfolio totals. Earlier auto-tracked signals are watch-only pending review.
 
 Research includes saved scans, single and batch history, and named-by-selection comparisons. Use Save comparison after comparing two or more runs. Comparisons link to local run IDs and need the underlying runs to remain in history.
+
+## Three-step backtesting workspace
+
+1. Choose Single strategy, Multiple strategies or Top 100 scan. The sidebar opens the same modes.
+2. Select a symbol, search the strategy list, set capital and dates, then check the live summary. Advanced settings contain costs, sizing and data controls. Scan mode uses its own company limits and strategy sources.
+3. Review and run. From an individual result use Edit and rerun, Compare this run, Save strategy or Track strategy. Tracking is available for supported daily rules. New batch results include Edit and rerun batch. Older batches lack the original selections, so their individual results are still available for reuse.
+
+The scan setup and unfinished drafts are stored in the current tab. Changes to inputs affect the preview configuration. Returns and charts continue to use synthetic examples.

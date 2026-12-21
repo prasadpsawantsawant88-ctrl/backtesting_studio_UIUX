@@ -1,4 +1,6 @@
 'use client';
+import {writeDraft} from '@/lib/draft';
+import {useRouter} from 'next/navigation';
 import Link from 'next/link';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -56,6 +58,7 @@ function TodaySignals({ id }: { id: string }) {
 }
 
 function Inner() {
+  const router=useRouter();
   const id = useSearchParams().get('id');
   const [b, setB] = useState<any>(null); const [err, setErr] = useState<string | null>(null);
   const [win, setWin] = useState(''); const [sec, setSec] = useState('All'); const [only, setOnly] = useState<'all' | 'traded' | 'failed'>('all');
@@ -80,6 +83,11 @@ function Inner() {
       {b.synthetic && <SyntheticRibbon />}
       <div className="p-4 lg:pl-[22px] lg:pr-[56px] grid grid-cols-[minmax(0,1fr)] gap-4">
         <Section title={`${items.length} strategies on ${b.instrument}`} />
+        {b.setup&&<div><Button onClick={()=>{
+          const draft=crypto.randomUUID();
+          writeDraft(draft,{...b.setup,multi:true,asset:null,step:1,data:b.data,evaluation:b.evaluation});
+          router.push('/new/?mode=multiple&draft='+draft+'#configure');
+        }}>Edit and rerun batch</Button></div>}
         <p className="text-body">{b.data?.start} to {b.data?.end} · {b.evaluation?.mode === 'split' ? 'train / validation / test split' : 'single exploratory run'} · {done} finished{failed ? `, ${failed} failed` : ''}{skipped ? `, ${skipped} skipped (they need a benchmark)` : ''}{b.status === 'cancelled' ? ' (cancelled)' : ''}</p>
         {(b.status === 'running' || b.status === 'queued') && <Banner kind="info">{b.message} ({b.progress}%). Finished strategies already appear below.</Banner>}
         <Banner kind="warn" title="This is a screen, not a ranking of what will work">You tested {items.length} strategies on the same prices, so the best-looking ones are partly luck. {b.evaluation?.mode === 'split' ? 'Use the validation window to shortlist, then look at the test window once.' : 'Re-run with a train / validation / test split before trusting any of these.'} Open a strategy to see exactly why each trade happened.</Banner>
