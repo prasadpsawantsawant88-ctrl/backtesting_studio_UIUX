@@ -3,6 +3,8 @@ import { Card, Section } from '@/components/ui';
 import { GLOSSARY } from '@/lib/glossary';
 
 const FAQ: [string, string][] = [
+  ["What is the difference between saving, tracking and buying?", "Save keeps the rules in your library. Track follows a symbol on your dashboard. Mark as purchased records a simulated fill with a date, quantity and price. Only a confirmed purchase opens a position."],
+  ["How current are these signals?", "Prices are synthetic. The preview advances on weekdays at 4 pm India time and ignores exchange holidays. Exit signals remain visible until you record a sale. No orders are placed."],
   ['When does a trade happen?', 'A rule is evaluated after a bar has closed. If it is true, the order is filled at the next bar\'s open. Nothing after that bar is visible when the decision is made, so there is no look-ahead.'],
   ['What is a crossover?', 'An event. "A crosses above B" is true only on the bar where A moves from at-or-below B to above it, not on every bar where A stays above.'],
   ['What does a percentage rule compare with?', 'You must pick a reference: the same series N bars ago, the highest or lowest of the previous N bars, or your entry price (exit rules only). Nothing is assumed.'],

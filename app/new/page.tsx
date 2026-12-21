@@ -92,6 +92,7 @@ export default function Wizard() {
         setStrategy(d.strategy);setData(d.data);setEvaluation(d.evaluation);setAsset(d.asset);
         setMulti(d.multi);setPicked(d.picked);setPending(d.pending||'');
       }else if(!hash){
+        setMulti(new URLSearchParams(location.search).get('mode')==='multiple');
         const fresh=await api('/api/strategies/from-preset',{method:'POST',body:{preset:'sma_crossover'}});
         if(stopped)return;
         setStrategy({...fresh.strategy,instrument:'',benchmark:null});setAsset(null);
@@ -107,16 +108,29 @@ export default function Wizard() {
   },[ready]);
   useEffect(()=>{
     if(!draftId)return;
+    const switchSetup=(e:Event)=>{
+      if(pending)return;
+      setMulti((e as CustomEvent).detail);
+      const index=strategy.instrument?1:0;
+      history.replaceState(null,'','#'+STEPS[index][0]);
+      setStep(index);setConfirmed(false);
+    };
+    window.addEventListener('switch-setup',switchSetup);
     const readStep=()=>{
       if(new URLSearchParams(location.search).get('draft')!==draftId){location.reload();return}
       const index=STEPS.findIndex(([key])=>key===location.hash.slice(1));
       if(index>=0){setStep(index);setConfirmed(false);window.scrollTo(0,0)}
     };
     window.addEventListener('popstate',readStep);
-    return ()=>window.removeEventListener('popstate',readStep);
-  },[draftId]);
+    return ()=>{window.removeEventListener('popstate',readStep);window.removeEventListener('switch-setup',switchSetup)}
+  },[draftId,pending,strategy.instrument]);
   useEffect(()=>{
     if(!draftId||completedPath(draftId))return;
+    const url=new URL(location.href);
+    if(multi)url.searchParams.set('mode','multiple');else url.searchParams.delete('mode');
+    url.searchParams.set('draft',draftId);
+    if(url.href!==location.href)history.replaceState(null,'',url);
+    window.dispatchEvent(new Event('setup-mode'));
     try{writeDraft(draftId,{step,multi,picked,strategy,data,asset,evaluation,pending})}
     catch{toast('Unable to save this draft in browser storage.','error')}
   },[draftId,step,multi,picked,strategy,data,asset,evaluation,pending]);

@@ -101,9 +101,9 @@ function Results({ run }: { run: Run }) {
           <span className="text-chip text-muted">{rows.length} of {data.rows.length} rows shown</span>
         </div>
         <h3 className="text-section font-semibold">{(run as any).signalDay!=null?'Entry matches · '+barDate((run as any).signalDay):'Archived sample results'}</h3>
-        <p className="text-base13 text-muted">{(run as any).signalDay!=null?'Save a strategy to start a simulated holding. Its exit signal will appear on your dashboard.':'Run a new scan to enable indicator tracking.'}</p>
+        <p className="text-base13 text-muted">{(run as any).signalDay!=null?'Save to the library or track on the dashboard. Record a purchase separately after a simulated fill.':'Run a new scan to enable indicator tracking.'}</p>
         <DataTable<Row> caption="Company and strategy results" rows={rows} rowKey={(r, i) => (r.backtest_id ?? '') + i} pageSizes={[25, 50, 100]} initialSort={{ key: 'sharpe', desc: true }} empty="No result matches the filters."
-          cols={[{ key: 'company', label: 'Company', render: r => <div className="py-2"><strong>{r.symbol}</strong><div className="max-w-[145px] truncate text-chip text-muted" title={r.company}>{r.company}</div></div> },{key:'track',label:'Dashboard',render:r=>r.backtest_id&&r.signalDay!=null?<TrackButton id={r.backtest_id} scan={run.id} />:'—'}, { key: 'strategy', label: 'Strategy', render: r => r.backtest_id ? <Link className="text-primary underline" href={`/results/?id=${r.backtest_id}&scan=${run.id}`}>{r.strategy}</Link> : r.strategy },
+          cols={[{ key: 'company', label: 'Company', render: r => <div className="py-2"><strong>{r.symbol}</strong><div className="max-w-[145px] truncate text-chip text-muted" title={r.company}>{r.company}</div></div> },{key:'track',label:'Strategy actions',render:r=>r.backtest_id&&r.signalDay!=null?<TrackButton id={r.backtest_id} scan={run.id} />:'—'}, { key: 'strategy', label: 'Strategy', render: r => r.backtest_id ? <Link className="text-primary underline" href={`/results/?id=${r.backtest_id}&scan=${run.id}`}>{r.strategy}</Link> : r.strategy },
             { key: 'status', label: 'Status', render: r => <span className={tone(r.status)} title={r.error ?? ''}>{STATUS[r.status] ?? r.status}</span> }, { key: 'activation', label: 'Activation', render: r => <span className="text-chip text-muted">{r.activation}</span> },
             { key: 'start', label: 'From' }, { key: 'end', label: 'To' },
             { key: 'total_return_pct', label: 'Return %', align: 'right', render: r => f(r.total_return_pct) }, { key: 'cagr_pct', label: 'CAGR %', align: 'right', render: r => f(r.cagr_pct) },
@@ -191,7 +191,7 @@ function Setup() {
   const tick = (k: 'split' | 'presets' | 'saved' | 'today') => (e: React.ChangeEvent<HTMLInputElement>) => setF1(x => ({ ...x, [k]: e.target.checked }));
   return (
     <div className="grid gap-4 grid-cols-[minmax(0,1fr)]">
-      <Banner kind="info" title="Daily signal preview">Only companies matching an entry rule on the latest simulated weekday appear in the results. Save a company and strategy to follow its indicators and exit rule on the dashboard. Returns and risk metrics are sample backtests. No live prices or trades.</Banner>
+      <Banner kind="info" title="Daily signal preview">Only companies matching an entry rule on the latest simulated weekday appear in the results. Track a match to follow it on your dashboard. Saving only adds it to the strategy library. Returns and risk metrics are sample backtests. No live prices or trades.</Banner>
       <Section title="1. The companies">
         {top && <div className="grid gap-2">
           <p className="text-chip">{top.count} companies · source: <strong>{top.source}</strong> · as of {top.as_of ?? 'unknown'}{top.age_days != null ? ` (${top.age_days} days old${top.stale ? ', stale' : ''})` : ''}</p>

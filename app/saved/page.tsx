@@ -11,8 +11,9 @@ export default function Saved() {
   const { toast } = useApp(); const [rows, setRows] = useState<any[] | null>(null);
   const [search,setSearch]=useState('');
   const [selected,setSelected]=useState<string[]>([]);
+  const [scans,setScans]=useState<any[]>([]);
   const [batches,setBatches]=useState<any[]>([]);
-  const load = () => Promise.all([api('/api/backtests'),api('/api/batches')]).then(([items,groups])=>{setRows(items);setBatches(groups)}).catch(e => { setRows([]); toast(e.message, 'error'); });
+  const load = () => Promise.all([api('/api/backtests'),api('/api/batches'),api('/api/universe/runs')]).then(([items,groups,history])=>{setScans(history);setRows(items);setBatches(groups)}).catch(e => { setRows([]); toast(e.message, 'error'); });
   useEffect(() => { load(); }, []);
   const del = async (id: string) => { if (!confirm('Delete this saved backtest permanently?')) return; await api(`/api/backtests/${id}`, { method: 'DELETE' }); toast('Deleted.'); load(); };
   const clear = async () => {
@@ -25,6 +26,8 @@ export default function Saved() {
   const ids=selected.filter(id=>rows.some(r=>r.id===id));
   return (
     <Card><div className="p-4 lg:pl-[22px] lg:pr-[56px] grid grid-cols-1 gap-4">
+      {scans.length>0&&<details><summary className="cursor-pointer font-semibold">Saved scans ({scans.length})</summary>
+      {scans.map(s=><Link key={s.id} className="block py-2 text-primary underline" href={'/universe/?run='+s.id}>{new Date(s.created_at).toLocaleString()} · {s.counts.active_found} matches</Link>)}</details>}
       {batches.length>0&&<section><h2 className="text-section font-semibold">Batch results</h2>
         <ul className="divide-y divide-line max-h-48 overflow-auto">{batches.map(b=><li key={b.id} className="py-2 flex flex-wrap gap-3">
           <Link className="text-primary underline" href={'/batch/?id='+b.id}>{b.instrument} · {b.count} runs</Link>

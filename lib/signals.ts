@@ -91,7 +91,7 @@ export function evaluate(s:Strategy,from:number,to:number){
   const entry=group(s.entry_rules),exit=group(s.exit_rules);
   const bar=(day:number)=>{
     const i=day-start;
-    return {day,buy:entry.test(i),sell:exit.test(i),values:Array.from(lines,([name,v])=>({name,previous:v[i-1],current:v[i]}))};
+    return {day,close:close[i],buy:entry.test(i),sell:exit.test(i),values:Array.from(lines,([name,v])=>({name,previous:v[i-1],current:v[i]}))};
   };
   return {entry:entry.text,exit:exit.text,bar};
 }

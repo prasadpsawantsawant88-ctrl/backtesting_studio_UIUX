@@ -12,11 +12,13 @@ export default function Dashboard() {
   const { ready, setStrategy, setAsset } = useApp();
   const [draft,setDraft]=useState<Draft|null>(null);
   useEffect(()=>{setDraft(readDraft())},[]);
+  const [scans,setScans]=useState<any[]>([]);
   const [runs, setRuns] = useState<any[] | null>(null); const [watch, setWatch] = useState<string[]>([]);
-  useEffect(() => { api('/api/backtests').then(setRuns).catch(() => setRuns([])); api('/api/watchlist').then(setWatch).catch(() => {}); }, []);
+  useEffect(() => { api('/api/universe/runs').then(setScans).catch(()=>{}); api('/api/backtests').then(setRuns).catch(() => setRuns([])); api('/api/watchlist').then(setWatch).catch(() => {}); }, []);
   return (
     <Card>
       <Tracker />
+      <h2 className="px-6 pt-5 text-section font-semibold">Research activity</h2>
       <Split
         left={<>
           <Section title="Recent backtests" right={<Link href="/saved/" className="text-base13 text-primary underline">Run history</Link>} />
@@ -27,12 +29,10 @@ export default function Dashboard() {
                 {r.status === 'done' && <Link className="text-primary underline text-base13" href={`/results/?id=${r.id}`}>Open</Link>}</li>))}</ul>}
         </>}
         right={<>
-          <Section title="Start" />
-          <div className="grid gap-2">
-            <Link href="/new/" className="border border-line rounded-pill p-3 hover:border-tab-line"><strong>New backtest</strong><div className="text-muted text-base13">Choose an asset, a strategy and a period, then run a historical simulation.</div></Link>
-            <Link href="/builder/" className="border border-line rounded-pill p-3 hover:border-tab-line"><strong>Strategy builder</strong><div className="text-muted text-base13">Combine indicators and conditions without writing code.</div></Link>
-            <Link href="/library/" className="border border-line rounded-pill p-3 hover:border-tab-line"><strong>Strategy library</strong><div className="text-muted text-base13">Textbook presets to use as a template.</div></Link>
-          </div>
+          <Section title="Recent scans" right={<Link className="text-primary underline" href="/universe/">All scans</Link>} />
+          {!scans.length&&<p className="text-muted">No scans yet.</p>}
+          {scans.slice(0,4).map(s=><Link key={s.id} href={'/universe/?run='+s.id} className="flex gap-2 flex-wrap py-2 border-b border-line text-primary"><span>{new Date(s.created_at).toLocaleString()}</span><span className="ml-auto">{s.counts.active_found} matches →</span></Link>)}
+          <div className="flex gap-3 flex-wrap mt-4 text-primary underline"><Link href="/new/">New backtest</Link><Link href="/builder/">Strategy builder</Link><Link href="/library/">Strategy library</Link></div>
           {watch.length > 0 && <><h3 className="text-section font-semibold mt-6 mb-2">Watchlist</h3><div className="flex gap-2 flex-wrap">{watch.map(w => <Link key={w} className="text-primary underline" href="/new/#strategy" onClick={()=>{setAsset(null);setStrategy(s=>({...s,instrument:w}))}}>{w}</Link>)}</div></>}
         </>} />
       <Hairline />

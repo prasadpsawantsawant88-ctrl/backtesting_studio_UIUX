@@ -46,7 +46,7 @@ export default function Builder() {
   const tabs = GROUPS.filter(([k]) => long_short || !k.startsWith('short')).map(([id, label]) => ({ id, label }));
   const group = strategy[tab] ?? emptyGroup(tab.includes('exit') ? 'OR' : 'AND');
   const save = async () => {
-    try { const r = await api('/api/strategies', { method: 'POST', body: strategy }); toast(`Saved "${r.name}" as version ${r.version}.`); }
+    try { const {sourceRun,scanSnapshot,...definition}=strategy; const r = await api('/api/strategies', { method: 'POST', body: definition }); toast(`Saved "${r.name}" as version ${r.version}.`); }
     catch (e: any) { toast(`Not saved: ${e.message}`, 'error'); }
   };
   return (

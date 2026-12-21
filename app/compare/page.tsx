@@ -14,6 +14,12 @@ export default function Compare() {
   const [table, setTable] = useState<any>(null); const [curves, setCurves] = useState<{ id: string; name: string; label: string; eq: { date: string; equity: number }[] }[]>([]);
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   useEffect(() => { api('/api/backtests').then(l => setList(l.filter((x: any) => x.status === 'done'))).catch(() => {}); }, []);
+  const [saved,setSaved]=useState<string[][]>([]);
+  useEffect(()=>{setSaved(JSON.parse(localStorage.getItem('preview.comparisons')||'[]'))},[]);
+  function saveGroups(groups:string[][]){
+    try{localStorage.setItem('preview.comparisons',JSON.stringify(groups));setSaved(groups)}
+    catch{toast('Browser storage is full.','error')}
+  }
   const [search,setSearch]=useState('');
   const visible=list.filter(l=>sel.includes(l.id)||(l.name+' '+l.instrument).toLowerCase().includes(search.trim().toLowerCase()));
   useEffect(()=>{
@@ -46,13 +52,19 @@ export default function Compare() {
   return (
     <Card><div className="p-4 lg:pl-[22px] lg:pr-[56px] grid grid-cols-1 gap-5">
       <Banner kind="warn">This table ranks nothing and picks no winner. Choosing the best of several backtests on the same period inflates apparent performance; use a validation window to choose and look at the test window once.</Banner>
-      <Section title="Choose up to 6 saved backtests" />
+      {saved.length>0&&<section className="grid gap-2"><h2 className="text-section font-semibold">Saved comparisons</h2>
+      {saved.map(group=><div key={group.join(',')} className="flex gap-3 items-center flex-wrap">
+        {group.every(id=>names[id])?<a className="text-primary underline" href={'/compare/?ids='+group.join(',')}>{group.map(id=>names[id]).join(' vs ')}</a>:<span>One or more runs were deleted</span>}
+        <button className="text-muted underline" onClick={()=>saveGroups(saved.filter(item=>item!==group))}>Remove</button>
+      </div>)}</section>}
+      <Section title="Choose up to 6 saved backtests"  />
       {list.length === 0 ? <Empty icon="compare" text="Run at least two backtests to compare them." /> : <>
         <Input type="search" aria-label="Search runs" placeholder="Search by strategy or symbol" value={search} onChange={e=>setSearch(e.target.value)}/>
         <div>{sel.length} of 6 selected</div>
         <div className="flex flex-wrap gap-2 max-h-52 overflow-y-auto">{[...visible].sort((a,b)=>Number(sel.includes(b.id))-Number(sel.includes(a.id))).map(l => <Chip key={l.id} active={sel.includes(l.id)} onClick={() => toggle(l.id)}>{l.name} · {l.instrument} · {dateOnly(l.created_at)}</Chip>)}</div>
         <div><Button variant="primary" disabled={sel.length < 2} why="Select at least two backtests." onClick={()=>go(sel)}>Compare</Button></div></>}
       {table && <>
+        <div><Button disabled={saved.some(group=>group.join()===sel.join())} onClick={()=>saveGroups([sel,...saved])}>{saved.some(group=>group.join()===sel.join())?'Comparison saved':'Save comparison'}</Button></div>
         <DataTable caption="Comparison of saved backtests (unranked)" rows={table.rows} pageSizes={[25, 50]} rowKey={(r: any, i) => r.id + r.window + i}
           cols={[{ key: 'strategy', label: 'Strategy', render: (r: any) => <Link className="text-primary underline" href={`/results/?id=${r.id}&compare=${sel.join(',')}`}>{names[r.id] ?? r.strategy}</Link> }, { key: 'window', label: 'Window' }, { key: 'start', label: 'Period', render: (r: any) => `${r.start} to ${r.end}` },
             { key: 'total_return_pct', label: 'Return', align: 'right', render: (r: any) => <span className={signClass(r.total_return_pct)}>{ret(r.total_return_pct)}</span> },

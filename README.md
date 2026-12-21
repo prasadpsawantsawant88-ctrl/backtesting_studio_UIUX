@@ -43,3 +43,9 @@ To verify recovery, select two strategies, refresh at review and confirm that bo
 ## Top 100 tracking
 
 [Tracking workflow, simulation limits and Python integration plan](TRACKING.md)
+
+## End-of-day dashboard
+
+The five main areas are Dashboard, Portfolio, Backtesting, Strategies and Research. Settings, Help and Account remain available below them. Select a daily match from Top 100 scan and try Save strategy, Track strategy and Mark as purchased independently. Only confirmed simulated fills affect portfolio totals. Earlier auto-tracked signals are watch-only pending review.
+
+Research includes saved scans, single and batch history, and named-by-selection comparisons. Use Save comparison after comparing two or more runs. Comparisons link to local run IDs and need the underlying runs to remain in history.

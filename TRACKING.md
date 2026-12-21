@@ -4,9 +4,11 @@
 
 1. Open Top 100 scan. The bundled symbol list is a snapshot. The daily preview evaluates five long-only examples (both SMA crossover directions, EMA, RSI and MACD) and compatible saved indicator rules.
 2. The bottom table shows entry matches on the scan date. A company can match several rules or none. The cap limits matches per company. The minimum trade count filters rankings only.
-3. Save strategy from a matching row or its detail view. This copies the symbol and strategy configuration to browser storage and starts a simulated holding at the scan date. A historical scan therefore starts tracking from its historical signal. Saving does not create an order or indicate actual ownership.
-4. On each dashboard visit, focus or new demo day, evaluate all bars after the position date. An exit stays visible until marked sold. The dashboard then watches for the next entry. Mark bought starts a new simulated holding. Stop tracking removes the card. Removing a result from history leaves the independent tracker intact.
-5. Preview next exit or entry looks ahead up to 180 simulated bars. It changes neither the saved position nor the dashboard alert count.
+3. **Save strategy** keeps the configuration and symbol in the strategy library. **Track strategy** monitors a matching symbol and rule on the dashboard. Either action can be used independently. Library entries with supported daily rules and a symbol also have a tracking shortcut.
+4. **Mark as purchased** records a confirmed simulated fill. Enter the date, share count and price. Only this action creates a holding. Previously auto-tracked examples remain watch-only until confirmed. No historical fills are inferred.
+5. The dashboard checks the latest entry rule for unowned opportunities and replays daily exit rules from the purchase date for holdings. The first unacknowledged exit remains visible even after a later reversal. A scenario preview looks ahead up to 180 synthetic bars without changing the saved record.
+6. **Mark sold** closes the whole position. The strategy stays tracked. Portfolio shows holdings, closed positions and a transaction history. P&L uses synthetic closes for open positions, confirmed sale prices for closed positions and excludes fees and taxes. Partial sales, scaling in and broker sync are outside this preview.
+7. Clearing research history leaves tracked strategies and recorded transactions intact. Browser storage is local to the site and browser profile. Use sample values only.
 
 ## What the data means
 

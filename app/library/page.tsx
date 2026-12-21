@@ -1,4 +1,5 @@
 'use client';
+import {LibraryTrack} from '@/components/Tracker';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Banner, Button, Card, Chip, Input, Section } from '@/components/ui';
@@ -42,7 +43,7 @@ export default function Library() {
       <Input type="search" aria-label="Search strategies" placeholder="Search saved strategies and presets" value={query} onChange={e=>{setQuery(e.target.value);setSection('All');setFam('All')}} />
       <Section title="Your saved strategies" />
       {!saved.some(s=>match(s.name)) ? <p className="text-body">{saved.length?'No matching saved strategies.':'Save a strategy in the builder to see it here.'}</p> :
-        <ul className="divide-y divide-line border-y border-line">{saved.filter(s=>match(s.name)).map(s => <li key={s.id} className="flex items-center gap-3 flex-wrap py-2"><span className="font-semibold">{s.name}</span><Chip>v{s.version}</Chip><span className="text-muted text-chip">{dateOnly(s.created_at)}</span><span className="flex-1" /><Button onClick={() => useSaved(s.id)}>Edit</Button><Button onClick={()=>useSaved(s.id,'copy')}>Duplicate</Button><Button onClick={()=>useSaved(s.id,'run')}>Backtest</Button></li>)}</ul>}
+        <ul className="divide-y divide-line border-y border-line">{saved.filter(s=>match(s.name)).map(s => <li key={s.id} className="flex items-center gap-3 flex-wrap py-2"><span className="font-semibold">{s.name}</span><span className="text-muted">{s.definition?.instrument}</span><Chip>v{s.version}</Chip><span className="text-muted text-chip">{dateOnly(s.created_at)}</span><span className="flex-1" /><Button onClick={() => useSaved(s.id)}>Edit</Button><Button onClick={()=>useSaved(s.id,'copy')}>Duplicate</Button><Button onClick={()=>useSaved(s.id,'run')}>Backtest</Button><LibraryTrack strategy={s.definition} id={s.id}/></li>)}</ul>}
       <Section title="Strategy presets" />
       {!presets.some(p=>match(p.name+' '+p.family+' '+p.desc))&&<p>No presets found. <button className="underline text-primary" onClick={()=>setQuery('')}>Clear search</button></p>}
       <Banner kind="info">Presets are textbook starting points, not recommendations. Whether any of them works on a given asset and period is exactly what a backtest is for, and a good past result does not predict a good future one.</Banner>
