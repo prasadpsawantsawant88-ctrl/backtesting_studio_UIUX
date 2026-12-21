@@ -58,7 +58,7 @@ async function result(t: Item) {
     strategy: t.strategy,
     description: t.strategy.description,
     strategy_warnings: [
-      'Example output for navigation only. The selected parameters do not recalculate returns.',
+      `Sample replay · ${r.runs[0].overview.instrument} · ${r.runs[0].overview.strategy}. Figures and trades come from this example. Changing settings does not recalculate them.`,
     ],
     runs: r.runs.map((w: Item) => ({
       ...w,

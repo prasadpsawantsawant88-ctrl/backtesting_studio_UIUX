@@ -19,9 +19,10 @@ import { inr, rate } from '@/lib/format';
 import type { Result } from '@/lib/types';
 
 const TABS = [
-  { id: 'overview', label: 'Overview' }, { id: 'statistics', label: 'Full native statistics' }, { id: 'equity', label: 'Equity curve' },
-  { id: 'drawdown', label: 'Drawdown analysis' }, { id: 'trades', label: 'Trade log' }, { id: 'performance', label: 'Performance analysis' },
-  { id: 'risk', label: 'Risk analysis' }, { id: 'definition', label: 'Strategy definition' },
+  {id:'overview',label:'Overview'}, {id:'equity',label:'Equity curve'},
+  {id:'drawdown',label:'Drawdowns'}, {id:'trades',label:'Trade history'},
+  {id:'performance',label:'Returns'}, {id:'risk',label:'Risk'},
+  {id:'statistics',label:'Statistics'}, {id:'definition',label:'Strategy'}
 ];
 const FORMATS: [string, string, string][] = [
   ['pdf', 'PDF report', 'report.pdf'], ['xlsx', 'Excel workbook', 'results.xlsx'], ['csv_zip', 'CSV files (zip)', 'csv.zip'],
@@ -53,12 +54,13 @@ function ExportMenu({ result, runLabel }: { result: Result; runLabel: string }) 
 
 export function ResultsView({ result }: { result: Result }) {
   const [tab, setTab] = useHashTab(TABS.map(t => t.id), 'overview');
-  const [label, setLabel] = useState(result.runs[0].label);
+  const [label, setLabel] = useState(result.runs.find(r=>r.label==='validation')?.label ?? result.runs[0].label);
   const run = result.runs.find(r => r.label === label) ?? result.runs[0];
   const synthetic = result.data.meta.provider === 'synthetic_demo';
   const a = result.assumptions, split = result.runs.length > 1;
   const slot = typeof document !== 'undefined' ? document.getElementById('header-slot') : null;
   const body = { overview: Overview, statistics: StatsTab, equity: EquityTab, drawdown: DrawdownTab, trades: TradesTab, performance: PerformanceTab, risk: RiskTab, definition: DefinitionTab }[tab] ?? Overview;
+  const notes=Array.from(new Set<string>([...run.warnings,...result.data.quality.warnings]));
   const Body = body as any;
   return (
     <div>
@@ -72,13 +74,21 @@ export function ResultsView({ result }: { result: Result }) {
           </select>
         </label>
         <div className="px-4 lg:px-[22px] py-3 border-b border-line flex flex-wrap items-center gap-x-4 gap-y-2 text-chip text-muted" aria-label="Assumptions">
-          <EvalBadge kind={evalKind(run.label)} locked={run.label === 'test'} /><span className="font-semibold text-body">{result.strategy.name}</span><span>{result.strategy.instrument}</span>
-          <span>Signals on completed bar, filled at next open</span><span>Commission {rate(a.commission_rate_per_side * 100)} + slippage {rate(a.slippage_rate_per_side * 100)} per side</span>
-          <span>Capital {inr(result.strategy.initial_capital)}</span><span>Provider {result.data.meta.provider}</span><span>Historical simulation, not a forecast</span>
-          {split && <span className="flex gap-[7px] ml-auto" role="group" aria-label="Evaluation segment">{result.runs.map(r => <Chip key={r.label} active={r.label === run.label} onClick={() => setLabel(r.label)}>{evalKind(r.label)}</Chip>)}</span>}
+          <EvalBadge kind={evalKind(run.label)} locked={run.label === 'test'} /><strong className="text-body">{run.start.slice(0,10)} – {run.end.slice(0,10)}</strong>
+          <span>Sample capital {inr(run.overview.starting_capital)}</span>
+          <details><summary className="cursor-pointer underline">Execution assumptions</summary>
+          <span>Signals on completed bar, filled at next open · </span><span>Commission {rate(a.commission_rate_per_side * 100)} + slippage {rate(a.slippage_rate_per_side * 100)} per side</span>
+          </details>
+          {split && <span className="flex flex-wrap gap-[7px] ml-auto" role="group" aria-label="Evaluation segment">{result.runs.map(r => <Chip key={r.label} active={r.label === run.label} onClick={() => setLabel(r.label)}>{evalKind(r.label)}</Chip>)}</span>}
         </div>
-        {Array.from(new Set<string>([...result.strategy_warnings, ...run.warnings, ...result.data.quality.warnings])).map((w: string, i: number) => <div key={i} className="px-4 lg:px-[22px] pt-3"><Banner kind="warn">{w}</Banner></div>)}
-        <Body key={run.label + tab} result={result} run={run} />
+        <div className="px-4 pt-3 grid gap-2 text-base13">
+          {result.strategy_warnings.map(w=><p key={w} className="text-muted">{w}</p>)}
+          {notes.length>0&&<details key={run.label}>
+            <summary className="cursor-pointer text-warn">{notes.length} simulation notes · {run.trades.length} trades in this window</summary>
+            {notes.map(w=><Banner key={w} kind="warn">{w}</Banner>)}
+          </details>}
+        </div>
+        <Body navigate={setTab} key={run.label + tab} result={result} run={run} />
       </Card>
     </div>
   );

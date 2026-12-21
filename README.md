@@ -65,3 +65,7 @@ Search by company or ticker and filter by rule or performance. A drawdown limit 
 Select two to six matches across filters and open Compare selected. Back to scan restores the scan's own selections and filters in the same tab. Saving adds a strategy to the library. Tracking adds it to the dashboard. Both leave positions unchanged.
 
 Only the entry checks use generated daily prices. Performance figures reuse sample backtests across companies and cannot validate the matches.
+
+### Phase 2F — Individual results
+
+The four overview metrics open the corresponding analysis. Switch between account value and loss from peak, then expand a trade to inspect fills and signals. Full table and downloads remain available. Trade downloads include the entire selected window. Split examples open on validation to align with the scanner. The replay label identifies the source instrument and strategy for the sample data.

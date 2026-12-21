@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { CalendarIcon } from '../Icons';
+import { DrawdownTab } from './DrawdownTab';
 import { Donut, MarkerRows, StackedBar, catColor } from '../Breakdown';
 import { Chip, Hairline, Section, Split, StatBlock, Unavailable } from '../ui';
 import { EquityChart } from './EquityTab';
@@ -9,15 +9,45 @@ import { GLOSSARY, naReason } from '@/lib/glossary';
 import { inr, inrCompact, inrSigned, intFmt, rate, ratio, ret, signClass } from '@/lib/format';
 import type { Result, Run } from '@/lib/types';
 
-export function Overview({ result, run }: { result: Result; run: Run }) {
+export function Overview({ result, run, navigate }: { result: Result; run: Run; navigate:(key:string)=>void }) {
   const [side, setSide] = useState<'all' | 'Long' | 'Short'>('all');
   const o = run.overview, ns = run.native_stats, nTr = o.n_trades ?? 0;
   const rows = useMemo(() => exitBreakdown(run.trades), [run]);
   const brk = useMemo(() => pnlBreakdown(side === 'all' ? run.trades : run.trades.filter(t => t.Side === side)), [run, side]);
   const na = (label: string) => <Unavailable reason={naReason(label, nTr)} />;
   const v = (label: string, f: (x: number) => string) => (ns[label] == null ? na(label) : f(ns[label]));
+  const [curve,setCurve]=useState('equity');
+  const hold=o.buy_hold_return_executable_pct;
+  const delta=Number.isFinite(hold)&&Number.isFinite(o.total_return_pct)?o.total_return_pct-hold:null;
+  const tiles=[
+    ['CAGR',ret(o.cagr_pct),'Total return '+ret(o.total_return_pct),'performance',signClass(o.cagr_pct)],
+    ['Net P&L',inrSigned(o.net_pnl),'Final equity '+inrCompact(o.final_equity),'equity',signClass(o.net_pnl)],
+    ['Max drawdown',ret(o.max_drawdown_pct),'Sharpe '+ratio(o.sharpe),'drawdown',signClass(o.max_drawdown_pct)],
+    ['Win rate',rate(ns['Win Rate [%]']),nTr+' trades · Profit factor '+ratio(ns['Profit Factor']),'trades','']
+  ];
   return (
     <div>
+      <div className="grid gap-3 p-4 lg:p-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+          {tiles.map(([title,value,detail,dest,tone])=>
+            <button key={title} onClick={()=>navigate(dest)} className="text-left border border-line bg-canvas hover:border-primary p-3 min-w-0">
+              <span className="text-base13">{title} ↗</span>
+              <strong className={'block text-lg lg:text-2xl num my-1 break-words '+tone}>{value}</strong>
+              <span className="text-chip text-muted">{detail}</span>
+            </button>)}
+        </div>
+        <p className="text-base13">Buy and hold with the same costs returned <strong>{ret(hold)}</strong>.
+          {delta!=null&&(' Strategy return was '+(Math.abs(delta)<0.005?'the same to two decimal places.':ratio(Math.abs(delta))+' percentage points '+(delta>0?'higher.':'lower.')))}
+        </p>
+        <div className="flex items-center flex-wrap gap-2">
+          <Chip active={curve==='equity'} onClick={()=>setCurve('equity')}>Account value</Chip>
+          <Chip active={curve==='drawdown'} onClick={()=>setCurve('drawdown')}>Loss from peak</Chip>
+          <button className="ml-auto text-primary underline text-base13" onClick={()=>navigate(curve)}>Open analysis</button>
+        </div>
+        {curve==='equity'?<EquityChart result={result} run={run} height={285}/>:<DrawdownTab run={run} compact/>}
+        <button className="text-primary underline justify-self-start" onClick={()=>navigate('trades')}>Review trade history →</button>
+      </div>
+      <Hairline />
       <Split
         left={<>
           <Section title="Trade outcomes" />
@@ -32,7 +62,7 @@ export function Overview({ result, run }: { result: Result; run: Run }) {
           <Section title="Breakdown" />
           {nTr === 0 ? <p className="text-body">Nothing to break down without trades.</p> : <div className="flex flex-wrap items-center gap-6">
             <Donut segments={brk.map((b, i) => ({ value: b.share, color: catColor([0, 1, 3, 5][i]), label: b.label }))} />
-            <div className="flex-1 min-w-[260px]">
+            <div className="flex-1 min-w-0">
               {brk.map((b, i) => (
                 <div key={b.label} className="grid items-center h-[36px] gap-x-3" style={{ gridTemplateColumns: '11px minmax(0,1fr) auto 56px' }}>
                   <span className="w-[11px] h-[11px] rounded-mark" style={{ background: catColor([0, 1, 3, 5][i]) }} aria-hidden /><span className="text-base13 text-body truncate">{b.label}</span>
@@ -46,17 +76,6 @@ export function Overview({ result, run }: { result: Result; run: Run }) {
         </>}
       />
       <Hairline />
-      <div className="px-4 lg:pl-[51px] lg:pr-[22px] pt-[31px] pb-8">
-        <div className="flex items-center justify-between gap-3 mb-3"><h2 className="text-section font-semibold text-text">Equity curve</h2>
-          <span className="inline-flex items-center gap-2 text-[13px] text-muted num"><CalendarIcon />{run.start.slice(0, 10)} to {run.end.slice(0, 10)}<span aria-hidden className="inline-block w-1 h-1 border-r border-b border-muted rotate-45 -mt-1" /></span></div>
-        <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2 mb-4">
-          <div className="flex items-baseline gap-2"><span className="text-big font-light text-text num">{inrCompact(o.final_equity)}</span><span className="text-base13 text-body">final equity</span></div>
-          <div className="flex items-baseline gap-2"><span className={`text-big font-light num ${signClass(o.net_pnl)}`}>{inrSigned(o.net_pnl)}</span><span className="text-base13 text-body">net P&L</span></div>
-          <div className="flex items-baseline gap-2"><span className={`text-big font-light num ${signClass(o.total_return_pct)}`}>{ret(o.total_return_pct)}</span><span className="text-base13 text-body">total return</span></div>
-        </div>
-        <EquityChart result={result} run={run} />
-      </div>
-      <Hairline />
       <Split cols="lg:grid-cols-[minmax(0,1.093fr)_minmax(0,1fr)]"
         left={<>
           <Section title="Risk" />
@@ -69,7 +88,7 @@ export function Overview({ result, run }: { result: Result; run: Run }) {
         </>}
         right={<>
           <Section title="Trade quality" />
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             <StatBlock label="Win Rate [%]" tip={GLOSSARY['Win Rate [%]']} value={v('Win Rate [%]', rate)} />
             <StatBlock label="Profit Factor" tip={GLOSSARY['Profit Factor']} value={v('Profit Factor', ratio)} />
             <StatBlock label="Exposure Time [%]" tip={GLOSSARY['Exposure Time [%]']} value={v('Exposure Time [%]', rate)} />
