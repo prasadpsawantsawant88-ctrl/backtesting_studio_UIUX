@@ -3,7 +3,7 @@ import {barDate,evaluate,latestBar,supported} from './signals';
 import type {Strategy} from './types';
 
 export type Fill={date:string;price:number;qty:number};
-export type Watch={id:string;scan?:string;strategy:Strategy;since:number;legacy?:boolean;position?:Fill;cagr?:number;sharpe?:number;drawdown?:number};
+export type Watch={id:string;scan?:string;strategy:Strategy;since:number;reviewedDay?:number;legacy?:boolean;position?:Fill;cagr?:number;sharpe?:number;drawdown?:number};
 type Closed={symbol:string;name:string;entry:Fill;exit:Fill};
 type Book={rows:Watch[];closed:Closed[]};
 const key='preview.portfolio.v2',event='portfolio-change';
@@ -34,10 +34,14 @@ export function track(w:Watch){
   if(data.rows.some(x=>identity(x.strategy)===identity(w.strategy)))throw Error('Already tracked on the dashboard.');
   commit({...data,rows:[w,...data.rows]});
 }
-export function update(w:Watch,action:'remove'|'review'|'buy'|'sell',fill?:Fill){
+export function update(w:Watch,action:'remove'|'review'|'buy'|'sell'|'acknowledge'|'reopen',fill?:Fill,day?:number){
   const data=book(),row=data.rows.find(x=>x.id===w.id);
   if(!row||JSON.stringify(row.position)!==JSON.stringify(w.position))throw Error('Position changed. Review it again.');
-  if(action==='remove'){
+  if(action==='acknowledge'||action==='reopen'){
+    if(day!==latestBar())throw Error('A new close is available. Refresh your signals.');
+    if(action==='acknowledge')row.reviewedDay=day;
+    else delete row.reviewedDay;
+  }else if(action==='remove'){
     if(row.position)throw Error('Record a sale before removing this holding.');
     data.rows=data.rows.filter(x=>x.id!==row.id);
   }else if(action==='review')row.legacy=false;
@@ -51,6 +55,7 @@ export function update(w:Watch,action:'remove'|'review'|'buy'|'sell',fill?:Fill)
       if(row.position)throw Error('Already held.');
       row.position=fill;
     }
+    delete row.reviewedDay;
     row.legacy=false;
     row.since=latestBar();
     while(row.since>0&&barDate(row.since)>fill.date)row.since--;

@@ -81,3 +81,9 @@ For supported daily rules with a symbol, the two simulated closes use the same i
 Search saved versions by symbol, name or rule. Favourites stay in this browser. Filters and up to three comparison selections are kept in the tab until the latest saved version changes. Select versions across filters to compare their rules, risk limits and sizing. When every selection has a distinct available source run, Compare original runs opens the performance comparison.
 
 Tracking follows daily signals without recording a fill. Deleting an original run leaves the saved definition and any sample metrics intact. The Presets view contains the editable starter catalogue.
+
+### Phase 2I — After-market review and portfolio
+
+The dashboard queues rule signals by simulated close, with unresolved exits first. Mark reviewed acknowledges a signal for that close in browser storage. Undo review restores it. Neither changes quantities. Entries are evaluated on the latest simulated bar. The first exit after a recorded purchase remains visible until a sale is recorded and requires fresh review at each subsequent close.
+
+Portfolio totals use manual demo fills and simulated closes before fees. Search narrows the list while totals cover all positions. Each strategy is accounted for separately. The weekday clock switches at 16:00 IST and does not model exchange holidays.

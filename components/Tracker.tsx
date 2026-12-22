@@ -59,17 +59,18 @@ function FillForm({h,close,day,price}:{h:Watch;close:()=>void;day:number;price:n
   }}>
     <strong>Record {side} · {h.strategy.instrument}</strong>
     <p className="text-base13">Record a completed demo fill only. No order will be sent. Demo close ₹{fmt(price)}.</p>
-    <div className="grid sm:grid-cols-3 gap-2">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
       <Field label="Fill date"><Input type="date" required min={h.position?.date||'2020-01-06'} max={barDate(day)} value={date} onChange={e=>setDate(e.target.value)}/></Field>
       <Field label="Shares"><Input type="number" required min="1" step="1" disabled={!!h.position} value={qty} onChange={e=>setQty(e.target.value)}/></Field>
       <Field label="Fill price (₹)"><Input type="number" required min="0.01" step="0.01" value={value} onChange={e=>setValue(e.target.value)}/></Field>
     </div>
     {error&&<p role="alert" className="text-loss">{error}</p>}
-    <div className="flex gap-2"><Button type="submit" variant="primary">Confirm {side}</Button><Button type="button" onClick={close}>Cancel</Button></div>
+    <div className="flex flex-wrap gap-2"><Button type="submit" variant="primary">Confirm {side}</Button><Button type="button" onClick={close}>Cancel</Button></div>
   </form>
 }
 
-function HoldingCard({item:h,day,available}:{item:Watch;day:number;available:boolean}){
+const shortDate=(day:number)=>new Date(barDate(day)).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+function HoldingCard({item:h,day,available,portfolio}:{item:Watch;day:number;available:boolean;portfolio:boolean}){
   const [future,setFuture]=useState<number|null>(null);
   const [form,setForm]=useState(false);
   const {toast,setAsset,setStrategy}=useApp();
@@ -89,7 +90,7 @@ function HoldingCard({item:h,day,available}:{item:Watch;day:number;available:boo
     if(action==='remove'&&!confirm('Stop tracking '+h.strategy.instrument+'?'))return;
     try{update(h,action)}catch(e:any){toast(e.message,'error')}
   }
-  return <article id={'holding-'+h.id} className="border border-line rounded-pill p-4 grid content-start gap-3 min-w-0 scroll-mt-4">
+  return <article id={'holding-'+h.id} className="border border-line rounded-lg p-4 grid grid-cols-1 content-start gap-3 min-w-0 scroll-mt-4">
     <div className="flex flex-wrap justify-between gap-2">
       <div><h3 className="font-semibold text-section">{h.strategy.instrument}</h3><p className="text-base13 text-muted">{h.strategy.name} · Daily</p></div>
       <strong role="status" className={'text-section '+tone}>{state}{state==='Buy'||state==='Sell'?' signal':''}</strong>
@@ -99,18 +100,19 @@ function HoldingCard({item:h,day,available}:{item:Watch;day:number;available:boo
     {p?<div className="text-base13"><p>{p.qty} shares at ₹{fmt(p.price)} · {p.date} · {now.day-h.since} sessions elapsed</p>
       <p>Demo close ₹{fmt(now.close)} · Open P&amp;L <strong className={pnl>=0?'text-gain':'text-loss'}>₹{fmt(pnl)} ({fmt((now.close/p.price-1)*100)}%)</strong></p></div>:<p className="text-base13">No position · Demo close ₹{fmt(now.close)}</p>}
     <p className="text-base13"><strong>{exit!=null?'Exit triggered '+barDate(exit):state==='Buy'?'Entry triggered '+barDate(now.day):p?'Exit rule':'Entry rule'}</strong> · {p?series.exit:series.entry}</p>
-    <table className="w-full text-base13"><thead className="text-chip text-muted"><tr><th className="text-left">Indicator</th><th className="text-right">Previous<br/>{barDate(now.day-1)}</th><th className="text-right">Latest<br/>{barDate(now.day)}</th></tr></thead>
-      <tbody>{now.values.map(v=><tr key={v.name} className="border-t border-line"><th className="text-left font-normal py-2">{v.name}</th><td className="text-right num">{fmt(v.previous)}</td><td className="text-right font-semibold num">{fmt(v.current)}</td></tr>)}</tbody>
+    <table className="w-full table-fixed text-base13 max-sm:text-[12px]"><thead className="text-chip text-muted"><tr><th className="text-left">Indicator</th><th className="text-right">Previous<br/><time dateTime={barDate(now.day-1)}>{shortDate(now.day-1)}</time></th><th className="text-right">Latest<br/><time dateTime={barDate(now.day)}>{shortDate(now.day)}</time></th><th className="text-right">Change</th></tr></thead>
+      <tbody>{now.values.map(v=><tr key={v.name} className="border-t border-line"><th className="text-left font-normal py-2">{v.name}</th><td className="text-right num">{fmt(v.previous)}</td><td className="text-right font-semibold num">{fmt(v.current)}</td><td className="text-right num">{v.current>v.previous?'+':''}{fmt(v.current-v.previous)}</td></tr>)}</tbody>
     </table>
     {now.values.length===2&&<p className="text-chip text-muted">Indicator gap · {fmt(now.values[0].current-now.values[1].current)} ({now.values[0].name} − {now.values[1].name})</p>}
     {exit!=null&&exit!==now.day&&<details className="text-base13"><summary className="cursor-pointer">Values at trigger</summary>{series.bar(exit).values.map(v=><p key={v.name}>{v.name} · {fmt(v.previous)} → {fmt(v.current)}</p>)}</details>}
     <div className="text-base13 text-muted">{p?'Buy · '+series.entry:'Sell · '+series.exit}</div>
     {h.cagr!=null&&<p className="text-chip text-muted">Sample backtest · CAGR {fmt(h.cagr)}% · Sharpe {fmt(h.sharpe)} · Max DD {fmt(h.drawdown)}%</p>}
+    {future==null&&(state==='Buy'||state==='Sell')&&<Link className="text-primary text-base13 underline" href={portfolio?'/#actions':'#actions'}>{h.reviewedDay===day?'Reviewed · Return to review':'Return to pending review'}</Link>}
     {form?<FillForm h={h} day={day} price={now.close} close={()=>setForm(false)}/>:<div className="flex flex-wrap items-center gap-3 text-base13">
       {future!=null?<Button onClick={()=>setFuture(null)}>Return to latest</Button>:<>
         <Button variant="primary" onClick={()=>setForm(true)}>{p?'Mark sold':'Mark as purchased'}</Button>
         {(state==='Hold'||state==='Waiting')&&<Button onClick={simulate}>{p?'Preview next exit':'Preview next entry'}</Button>}
-        {available&&<Link className="text-primary underline" href={'/results/?id='+h.id+'&scan='+h.scan}>Results</Link>}
+        {available&&<Link className="text-primary underline" href={'/results/?id='+h.id+(h.scan?'&scan='+h.scan:'')}>Results</Link>}
         <Link className="text-primary underline" href="/builder/" onClick={()=>{setAsset(null);setStrategy(structuredClone(h.strategy))}}>Open in builder</Link>
         {!p&&<button className="text-muted underline" onClick={()=>change('remove')}>Stop tracking</button>}
       </>}
@@ -136,37 +138,108 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
   const realized=closed.reduce((v,t)=>v+(t.exit.price-t.entry.price)*t.entry.qty,0);
   const actions=items.filter(i=>i.state==='Buy'||i.state==='Sell').sort((a,b)=>Number(b.state==='Sell')-Number(a.state==='Sell'));
   const transactions=[...closed.flatMap(t=>[{symbol:t.symbol,name:t.name,side:'Sell',...t.exit},{symbol:t.symbol,name:t.name,side:'Buy',...t.entry}]),...positions.map(({h})=>({symbol:h.strategy.instrument,name:h.strategy.name,side:'Buy',...h.position!}))].sort((a,b)=>b.date.localeCompare(a.date));
+  const invested=positions.reduce((v,{h})=>v+h.position!.qty*h.position!.price,0);
+  const pending=actions.filter(i=>i.h.reviewedDay!==day);
+  const [filter,setFilter]=useState('All');
+  const [query,setQuery]=useState('');
+  const matches=(symbol:string,name:string)=>(symbol+' '+name).toLowerCase().includes(query.trim().toLowerCase());
+  const visible=items.filter(({h,state})=>matches(h.strategy.instrument,h.strategy.name)&&(portfolio||filter==='All'||filter===state));
+  const held=visible.filter(i=>i.h.position).sort((a,b)=>Number(b.state==='Sell')-Number(a.state==='Sell'));
+  const watching=visible.filter(i=>!i.h.position).sort((a,b)=>Number(b.state==='Buy')-Number(a.state==='Buy'));
+  const history=transactions.filter(t=>matches(t.symbol,t.name));
+  const sold=closed.filter(t=>matches(t.symbol,t.name));
+  const reset=()=>{setQuery('');setFilter('All')};
+  const {toast}=useApp();
+  function review(h:Watch){
+    try{update(h,h.reviewedDay===day?'reopen':'acknowledge',undefined,day)}
+    catch(e:any){toast(e.message,'error')}
+  }
+
   useEffect(()=>{
-    if(location.hash.startsWith('#holding-'))document.getElementById(location.hash.slice(1))?.scrollIntoView();
-  },[rows]);
-  const cards=(list:typeof items)=><div className="grid grid-cols-1 xl:grid-cols-2 gap-4">{list.map(({h})=><HoldingCard key={h.id+day+!!h.position} item={h} day={day} available={runs.includes(h.id)}/>)}</div>;
-  return <section className="p-4 lg:p-6 grid grid-cols-1 gap-5 border-b border-line">
+    if(rows.length&&location.hash.startsWith('#holding-')){
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    }
+  },[rows.length]);
+  const cards=(list:typeof items)=><div className="grid grid-cols-1 xl:grid-cols-2 gap-4">{list.map(({h})=><HoldingCard key={h.id+day+!!h.position} item={h} day={day} portfolio={portfolio} available={runs.includes(h.id)}/>)}</div>;
+  const kpis=[
+    ['Invested','₹'+fmt(invested),positions.length+(positions.length===1?' open position':' open positions')],
+    ['Current value','₹'+fmt(invested+total),'At simulated close'],
+    ['Open P&L','₹'+fmt(total),invested?fmt(total/invested*100)+'% on cost':'No holdings'],
+    ['Realized P&L','₹'+fmt(realized),closed.length+(closed.length===1?' closed position':' closed positions')]
+  ];
+  const signalLabels:Record<string,string>={Sell:'Exit triggered',Buy:'Entry triggered',Hold:'Holding',Waiting:'Watching'};
+  return <section className="p-4 lg:p-6 grid grid-cols-1 gap-5 border-b border-line [overflow-wrap:anywhere]">
     <div className="flex flex-wrap gap-3 justify-between items-center">
-      <div><h2 className="text-section font-semibold">{portfolio?'Position summary':'End-of-day overview'}</h2>
-      <p className="text-chip text-muted">Simulated daily close · {barDate(day)} · {portfolio?'Gross P&L before fees':'Rule signals only'} · No live prices or orders</p></div>
-      <Link className="text-primary underline" href={portfolio?'/':'/universe/'}>{portfolio?'Dashboard':'Top 100 scan'}</Link>
+      <div><h2 className="text-section font-semibold">{portfolio?'Portfolio overview':'After-market review'}</h2>
+      <p className="text-chip text-muted">Simulated close · {barDate(day)} · Updates at 4 pm IST on weekdays · No live prices or orders</p></div>
+      <nav className="flex flex-wrap gap-3 text-base13 text-primary underline">
+        <Link href={portfolio?'/':'/portfolio/'}>{portfolio?'Dashboard':'Portfolio'}</Link>
+        <Link href="/library/">Strategy library</Link><Link href="/universe/">Top 100 scan</Link>
+      </nav>
     </div>
-    {portfolio?<div className="grid sm:grid-cols-3 gap-3">{[['Open positions',positions.length],['Open P&L','₹'+fmt(total)],['Realized P&L','₹'+fmt(realized)]].map(([k,v])=><div key={k} className="bg-canvas rounded-pill p-4"><div className="text-muted">{k}</div><strong className="text-section">{v}</strong></div>)}</div>:
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">{['Sell','Buy','Hold','Waiting'].map(state=>{
-        const list=items.filter(i=>i.state===state);
-        return <a key={state} className="border border-line rounded-pill p-3 hover:border-tab-line" href={list.length?'#holding-'+list[0].h.id:'#actions'}>
-          <div className={'font-semibold '+(state==='Sell'?'text-loss':state==='Buy'?'text-gain':'text-body')}>{state}</div>
-          <strong className="text-[26px] num">{list.length}</strong></a>
-      })}</div>}
-    {portfolio?<div className="flex flex-wrap gap-2">{['Holdings','Closed positions','Transaction history'].map(t=><Button key={t} aria-pressed={tab===t} variant={tab===t?'primary':'secondary'} onClick={()=>setTab(t)}>{t}</Button>)}</div>:
-      <div id="actions" className="grid gap-2"><h3 className="text-section font-semibold">Action required</h3>
-        {!actions.length&&<p className="text-body">{rows.length?'No entry or exit signals to review.':'No tracked opportunities yet. Track a match from the Top 100 scan to monitor its entry and exit rules.'}</p>}
-        {actions.map(({h,exit,series,state})=><a key={h.id} href={'#holding-'+h.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 border-b border-line hover:bg-canvas">
-          <strong className={state==='Sell'?'text-loss':'text-gain'}>{state}</strong><strong>{h.strategy.instrument}</strong><span>{h.strategy.name}</span><span className="text-body text-base13">{h.position?series.exit:series.entry}</span><span className="ml-auto text-chip text-primary">{barDate(exit??day)} →</span></a>)}
-      </div>}
-    {(!portfolio||tab==='Holdings')&&<>
-      <div className="flex items-center flex-wrap gap-3"><h3 className="text-section font-semibold">Active holdings · {positions.length}</h3>{!portfolio&&<Link href="/portfolio/" className="ml-auto text-primary underline">Portfolio</Link>}</div>
-      {positions.length?cards(positions):<p className="text-body">No purchases recorded. Use Mark as purchased after a simulated fill.</p>}
+    {portfolio?<>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{kpis.map(([key,value,hint],i)=>
+        <div key={key} className="border border-line p-3 rounded-lg">
+          <div className="text-base13">{key}</div>
+          <strong className={'block text-lg num '+(i<2?'':(i===2?total:realized)<0?'text-loss':(i===2?total:realized)>0?'text-gain':'')}>{value}</strong>
+          <div className="text-chip text-muted">{hint}</div>
+        </div>)}</div>
+      <p className="text-chip text-muted">Totals include all recorded fills before fees. Each tracked strategy is counted separately.</p>
+      {positions.some(i=>i.state==='Sell')&&<Link className="underline text-loss" href="/#actions">Review triggered exits on the dashboard →</Link>}
+      <div className="flex flex-wrap gap-2">{['Holdings','Closed positions','Transaction history'].map(t=><Button key={t} aria-pressed={tab===t} variant={tab===t?'primary':'secondary'} onClick={()=>{setTab(t);reset()}}>{t}</Button>)}</div>
+    </>:<>
+      <div id="actions" className="border border-line rounded-lg bg-canvas p-4 grid grid-cols-1 gap-2 scroll-mt-6">
+        <div className="flex flex-wrap gap-2 justify-between items-center">
+          <h3 className="text-section font-semibold" aria-live="polite">Pending review · {pending.length}</h3>
+          {!!actions.length&&<span className="text-base13">{actions.length-pending.length} of {actions.length} reviewed</span>}
+        </div>
+        {!rows.length?<div className="grid gap-2 text-base13">
+          <p>Track a strategy to see daily indicators here. Record a purchase separately after a simulated fill.</p>
+          <Link className="text-primary underline" href="/universe/">Find matches in the Top 100 scan →</Link>
+        </div>:!actions.length?<p>No entry or exit signals at this close.</p>:<>
+          <p className="text-base13 text-muted">Reviewing a signal leaves positions unchanged. Unresolved exits return at the next close.</p>
+          {!pending.length&&<p>All signals reviewed for this close.</p>}
+          {[...pending,...actions.filter(i=>i.h.reviewedDay===day)].map(({h,exit,series,state})=>{
+            const done=h.reviewedDay===day;
+            return <div key={h.id} className="flex flex-wrap gap-3 items-center border-t border-line py-2 text-base13">
+              <div className="flex-1 min-w-[145px]">
+                <strong className={state==='Sell'?'text-loss':'text-gain'}>{state} signal</strong> · <strong>{h.strategy.instrument}</strong> · {h.strategy.name}
+                <p>{h.position?series.exit:series.entry} · {barDate(exit??day)}</p>
+                {exit!=null&&exit<day&&<p className="text-warn">Triggered {day-exit} simulated {day-exit===1?'session':'sessions'} ago · Position still open</p>}
+              </div>
+              <button className="text-primary underline" onClick={()=>{
+                reset();
+                requestAnimationFrame(()=>document.getElementById('holding-'+h.id)?.scrollIntoView({block:'start'}));
+              }}>See indicators</button>
+              {done&&<span className="text-muted">Reviewed</span>}
+              <Button onClick={()=>review(h)}>{done?'Undo review':'Mark reviewed'}</Button>
+            </div>
+          })}
+        </>}
+      </div>
+      <div className="flex justify-between items-center gap-3 flex-wrap">
+        <h3 className="font-semibold">Tracked strategies · {items.length}</h3>
+        <button className="text-primary underline text-base13" onClick={reset}>Show all</button>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">{Object.entries(signalLabels).map(([state,label])=>
+        <button key={state} aria-pressed={filter===state} onClick={()=>{setFilter(filter===state?'All':state);setQuery('')}} className={'border rounded-lg p-3 text-left hover:border-primary '+(filter===state?'border-primary bg-canvas':'border-line')}>
+          <div className={'font-semibold text-base13 '+(state==='Sell'?'text-loss':state==='Buy'?'text-gain':'text-body')}>{label}</div>
+          <strong className="text-2xl num">{items.filter(i=>i.state===state).length}</strong>
+        </button>)}</div>
     </>}
-    {!portfolio&&<><h3 className="text-section font-semibold">Tracked opportunities · {rows.length-positions.length}</h3>
-      {cards(items.filter(i=>!i.h.position))}
-      {positions.length===items.length&&<Link className="text-primary underline" href="/library/">Browse saved strategies</Link>}</>}
-    {portfolio&&tab==='Closed positions'&&<div>{!closed.length?'No closed positions yet.':closed.map((t,i)=><div className="py-3 border-b border-line" key={i}><strong>{t.symbol}</strong> · {t.name} · {t.entry.qty} shares<p>{t.entry.date} at ₹{fmt(t.entry.price)} → {t.exit.date} at ₹{fmt(t.exit.price)} · P&amp;L ₹{fmt((t.exit.price-t.entry.price)*t.entry.qty)}</p></div>)}</div>}
-    {portfolio&&tab==='Transaction history'&&<div>{!transactions.length?'No fills recorded.':transactions.map((t,i)=><div key={i} className="py-3 border-b border-line flex flex-wrap gap-3"><span>{t.date}</span><strong>{t.side} · {t.symbol}</strong><span>{t.name}</span><span className="ml-auto">{t.qty} × ₹{fmt(t.price)}</span></div>)}</div>}
+    {(portfolio||rows.length>0)&&<Input type="search" aria-label="Search portfolio and strategies" placeholder="Search by symbol or strategy" value={query} onChange={e=>setQuery(e.target.value)}/>}
+    {(!portfolio||tab==='Holdings')&&<>
+      {held.length>0&&<><h3 className="font-semibold">Active holdings · {held.length}</h3>{cards(held)}</>}
+      {portfolio&&!positions.length&&<p>No purchases recorded. <Link className="text-primary underline" href="/">Open tracked strategies</Link> to record a simulated fill.</p>}
+      {!portfolio&&watching.length>0&&<><h3 className="font-semibold">Tracked opportunities · {watching.length}</h3>{cards(watching)}</>}
+      {(portfolio?positions.length>0&&!held.length:rows.length>0&&!visible.length)&&<p>No matches. <button className="underline text-primary" onClick={reset}>Reset filters</button></p>}
+    </>}
+    {portfolio&&tab==='Closed positions'&&<div>{!sold.length?(closed.length?'No matching closed positions.':'No closed positions yet.'):sold.map((t,i)=>{
+      const gain=(t.exit.price-t.entry.price)*t.entry.qty;
+      return <div className="py-3 border-b border-line" key={i}><strong>{t.symbol}</strong> · {t.name} · {t.entry.qty} shares
+      <p>{t.entry.date} at ₹{fmt(t.entry.price)} → {t.exit.date} at ₹{fmt(t.exit.price)}</p>
+      <strong className={gain<0?'text-loss':'text-body'}>P&amp;L ₹{fmt(gain)} · {fmt((t.exit.price/t.entry.price-1)*100)}%</strong></div>
+    })}</div>}
+    {portfolio&&tab==='Transaction history'&&<div>{!history.length?(transactions.length?'No matching transactions.':'No fills recorded.'):history.map((t,i)=><div key={i} className="py-3 border-b border-line flex flex-wrap gap-3"><span>{t.date}</span><strong>{t.side} · {t.symbol}</strong><span>{t.name}</span><span className="ml-auto">{t.qty} × ₹{fmt(t.price)} = ₹{fmt(t.qty*t.price)}</span></div>)}</div>}
   </section>
 }
