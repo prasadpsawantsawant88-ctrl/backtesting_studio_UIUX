@@ -217,7 +217,7 @@ export default function Library() {
       <div className="flex flex-wrap gap-3 items-center">
         <Button variant={!browse?'primary':'secondary'} aria-pressed={!browse} onClick={()=>setBrowse(false)}>Saved strategies ({saved.length})</Button>
         <Button variant={browse?'primary':'secondary'} aria-pressed={browse} onClick={()=>setBrowse(true)}>Presets ({presets.length})</Button>
-        <Link className="text-primary underline sm:ml-auto" href="/builder/">Open builder</Link>
+        <Link className="text-primary underline sm:ml-auto" href="/builder/">Open strategy builder</Link>
       </div>
       {!browse?<><p className="text-base13 text-muted">Saved in this browser. Track a strategy to follow its daily signals on the dashboard. Tracking records no purchase.</p>
       <SavedList saved={saved} open={useSaved}/></>:<>

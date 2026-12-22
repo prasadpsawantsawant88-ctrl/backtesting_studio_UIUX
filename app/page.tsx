@@ -26,7 +26,7 @@ export default function Dashboard() {
             <ul className="divide-y divide-line border-y border-line">{runs.slice(0, 8).map(r => (
               <li key={r.id} className="flex items-center gap-3 h-[40px]"><span className="font-semibold truncate">{r.name}</span><span className="text-muted truncate">{r.instrument}</span><span className="flex-1" />
                 {r.status !== 'done' && <Chip>{r.status}</Chip>}<span className="text-chip text-muted">{dateOnly(r.created_at)}</span>
-                {r.status === 'done' && <Link className="text-primary underline text-base13" href={`/results/?id=${r.id}`}>Open</Link>}</li>))}</ul>}
+                {r.status === 'done' && <Link className="text-primary underline text-base13" href={`/results/?id=${r.id}`} aria-label={`Open ${r.name} ${r.instrument}`}>Open</Link>}</li>))}</ul>}
         </>}
         right={<>
           <Section title="Recent scans" right={<Link className="text-primary underline" href="/universe/">All scans</Link>} />

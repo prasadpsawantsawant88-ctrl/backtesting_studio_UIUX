@@ -119,7 +119,7 @@ export function Help({ text, label = 'More information' }: { text: string; label
   return (
     <span className="relative inline-flex align-middle ml-1" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
       <button type="button" aria-label={label} aria-describedby={open ? id : undefined} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
-        className="w-[11px] h-[11px] rounded-full border border-muted text-muted text-[8px] leading-[9px] flex items-center justify-center">?</button>
+        className="relative after:absolute after:-inset-2 w-[11px] h-[11px] rounded-full border border-muted text-muted text-[8px] leading-[9px] flex items-center justify-center">?</button>
       {open && <span id={id} role="tooltip" className="absolute z-50 left-1/2 -translate-x-1/2 top-[18px] bg-tooltip text-white text-tip rounded-btn px-[7px] py-[2px] w-max max-w-[280px] whitespace-normal text-left font-normal">{text}</span>}
     </span>
   );

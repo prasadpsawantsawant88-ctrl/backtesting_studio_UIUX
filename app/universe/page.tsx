@@ -140,7 +140,7 @@ function Results({run}:{run:Run}){
           </div>
           {r.signalDay!=null&&<TrackButton id={id} scan={run.id}/>}
         </div>
-        <dl className="grid grid-cols-3 md:grid-cols-6 gap-2">
+        <dl className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
           {keys.map(k=><div key={k}><dt className="text-muted text-chip">{metrics[k]}</dt><dd className={'num '+(k===q.sort?'font-semibold text-primary':'')}>{f(r[k],k==='n_trades'?0:2)}</dd></div>)}
         </dl>
         <details><summary className="cursor-pointer">{r.activation||'Entry rule'} · More metrics</summary>
@@ -294,7 +294,7 @@ function Setup() {
         <p className="text-base13">{[f1.presets?'Five demo rules':'',f1.saved?'Compatible saved strategies':''].filter(Boolean).join(' + ')} · {f1.maxActive||'All'} matches per company · {f1.commission}% commission · {f1.slippage}% slippage</p>
         {problem&&<p className="text-warn">{problem}</p>}
         <p className="text-chip text-muted">The preview uses synthetic weekday closes and checks SMA, EMA, RSI and MACD rules. Open an earlier scan to see the matches on its original date.</p>
-        <div className="mt-3"><Button variant="primary" onClick={start} disabled={busy || !!problem}>{busy ? 'Starting…' : 'Start the Top 100 run'}</Button></div>
+        <div className="mt-3"><Button variant="primary" onClick={start} disabled={busy || !!problem}>{busy ? 'Starting…' : 'Start Top 100 scan'}</Button></div>
       </Section>
       {runs.length > 0 && <Section title="Previous runs">
         <ul className="grid gap-1">{runs.map(r => <li key={r.id} className="flex gap-3 flex-wrap items-center text-[14px]"><Link className="text-primary underline" href={`/universe/?run=${r.id}`}>{new Date(r.created_at).toLocaleString('en-IN')}</Link>

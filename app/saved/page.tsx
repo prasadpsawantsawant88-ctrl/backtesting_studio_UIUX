@@ -42,7 +42,7 @@ export default function Saved() {
         <DataTable caption="Saved backtests" rows={visible} initialSort={{ key: 'created_at', desc: true }} rowKey={r => r.id}
           cols={[{key:'select',label:'Compare',render:r=><input aria-label={'Select '+r.name+' '+r.instrument} type="checkbox" checked={ids.includes(r.id)} disabled={r.status!=='done'||(ids.length===6&&!ids.includes(r.id))} onChange={()=>setSelected(ids.includes(r.id)?ids.filter(id=>id!==r.id):[...ids,r.id])}/>},{ key: 'name', label: 'Strategy' }, { key: 'instrument', label: 'Instrument' }, { key: 'created_at', label: 'Created', render: r => dateOnly(r.created_at) },
             { key: 'status', label: 'Status', render: r => <StatusBadge tone={r.status==='done'?'good':r.status==='failed'?'bad':'muted'}>{r.status[0].toUpperCase()+r.status.slice(1)}</StatusBadge> },
-            { key: 'id', label: '', render: r => <span className="flex gap-2">{r.status === 'done' && <Link className="text-primary underline" href={`/results/?id=${r.id}`}>Open</Link>}<button className="text-loss underline" onClick={() => del(r.id)}>Delete</button></span> }]} />}
+            { key: 'id', label: '', render: r => <span className="flex gap-2">{r.status === 'done' && <Link className="text-primary underline" href={`/results/?id=${r.id}`} aria-label={`Open ${r.name} ${r.instrument}`}>Open</Link>}<button className="text-loss underline" onClick={() => del(r.id)}>Delete</button></span> }]} />}
     </div></Card>
   );
 }

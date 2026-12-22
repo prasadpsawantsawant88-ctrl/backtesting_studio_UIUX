@@ -119,7 +119,7 @@ function Inner() {
             { key: 'profit_factor', label: 'Profit factor', align: 'right', render: r => ratio(r.profit_factor) },
             { key: 'exposure_pct', label: 'Time in market', align: 'right', render: r => rate(r.exposure_pct) },
           ]} />
-        <p className="text-chip text-muted">Each strategy is also saved as its own backtest in Backtest Results in this browser. Strategies with only a few trades have statistics too noisy to compare.</p>
+        <p className="text-chip text-muted">Each strategy is also saved as its own backtest in Run history in this browser. Strategies with only a few trades have statistics too noisy to compare.</p>
       </div>
     </Card>
   );

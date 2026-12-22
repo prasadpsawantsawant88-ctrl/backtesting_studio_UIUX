@@ -12,7 +12,7 @@ const GROUPS: { title:string; items:[string,string,IconName][] }[] = [
  {title:'',items:[['/', 'Dashboard','dashboard'],['/portfolio/','Portfolio','portfolio']]},
  {title:'Backtesting',items:[['/new/','Single strategy','new'],['/new/?mode=multiple','Multiple strategies','layers'],['/universe/','Top 100 scan','scan']]},
  {title:'Strategies',items:[['/library/','Strategy library','library'],['/builder/','Strategy builder','builder']]},
- {title:'Research',items:[['/saved/','Run history','saved'],['/results/','Latest results','results'],['/compare/','Compare runs','compare']]},
+ {title:'Research',items:[['/saved/','Run history','saved'],['/results/','Backtest results','results'],['/compare/','Compare runs','compare']]},
 ];
 const BOTTOM: [string, string, IconName][] = [['/settings/', 'Settings', 'settings'], ['/help/', 'Help', 'help'], ['/account/', 'Account', 'account']];
 const TITLES: Record<string, string> = { '/': 'Dashboard','/portfolio':'Portfolio', '/new': 'New backtest', '/builder': 'Strategy builder', '/library': 'Strategy library', '/results': 'Backtest results', '/compare': 'Compare runs', '/batch':'Batch results', '/saved': 'Run history', '/universe': 'Top 100 scan', '/settings': 'Data sources and settings', '/help': 'Help', '/account': 'Account' };

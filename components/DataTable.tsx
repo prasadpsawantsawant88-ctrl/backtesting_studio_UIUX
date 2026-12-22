@@ -42,7 +42,7 @@ export function DataTable<T extends Record<string, any>>({ cols, rows, caption, 
       <div className="flex items-center gap-3 mt-2 text-chip text-muted flex-wrap">
         <span>{sorted.length} row{sorted.length === 1 ? '' : 's'}</span><span className="flex-1" />
         <label className="flex items-center gap-1">Rows <select className="h-6 border border-line bg-surface rounded-pill text-body" value={size} onChange={e => { setSize(+e.target.value); setPage(0); }}>{pageSizes.map(s => <option key={s}>{s}</option>)}</select></label>
-        <Button variant="ghost" className="!h-6" disabled={p === 0} onClick={() => setPage(p - 1)} aria-label="Previous page">Prev</Button>
+        <Button variant="ghost" className="!h-6" disabled={p === 0} onClick={() => setPage(p - 1)} aria-label="Previous page">Previous</Button>
         <span className="num">{p + 1} / {pages}</span>
         <Button variant="ghost" className="!h-6" disabled={p >= pages - 1} onClick={() => setPage(p + 1)} aria-label="Next page">Next</Button>
       </div>
