@@ -61,5 +61,9 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Validation: lint and build pass. Headless Chromium, 375 and 1366 px, light and dark: empty, first run, completed, running with previous, zero matches, View matches navigation.
 - Limits: zero-match state simulated by editing stored counts; preview reports all companies done while a scan is "running"; counts come from the saved scan, so deleting runs later does not change them.
 
+## Phase 4.3A Low-sample warning
+- app/universe/page.tsx: amber "Low sample" badge and tooltip beside trade counts 0-4; missing counts show no badge. No filtering or calculation changes.
+- Validation: type-check only; not checked in a browser.
+
 ## Recommended Next Step
-Phase 4.3: flag low-trade results (audit item 1). Await the user's brief.
+Await the user's next brief (audit items 3-5 remain).

@@ -6,7 +6,7 @@ import {Modes} from '@/components/Modes';
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Banner, Button, Field, Input, Select, StatusBadge, Loading } from '@/components/ui';
+import { Banner, Button, Field, Input, Select, StatusBadge, Loading, Help } from '@/components/ui';
 import { DataTable } from '@/components/DataTable';
 import { api } from '@/lib/api';
 import { useApp } from '@/lib/state';
@@ -141,7 +141,7 @@ function Results({run}:{run:Run}){
           {r.signalDay!=null&&<TrackButton id={id} scan={run.id}/>}
         </div>
         <dl className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
-          {keys.map(k=><div key={k}><dt className="text-muted text-chip">{metrics[k]}</dt><dd className={'num '+(k===q.sort?'font-semibold text-primary':'')}>{f(r[k],k==='n_trades'?0:2)}</dd></div>)}
+          {keys.map(k=><div key={k}><dt className="text-muted text-chip">{metrics[k]}</dt><dd className={'num '+(k===q.sort?'font-semibold text-primary':'')}>{f(r[k],k==='n_trades'?0:2)}{k==='n_trades'&&r.n_trades!=null&&r.n_trades<5&&<span className="ml-2 inline-flex items-center font-normal"><StatusBadge tone="warn">Low sample</StatusBadge><Help label="About low sample" text="Fewer than 5 completed trades. Historical performance may be unreliable due to the limited sample size."/></span>}</dd></div>)}
         </dl>
         <details><summary className="cursor-pointer">{r.activation||'Entry rule'} · More metrics</summary>
           <p>{r.start} – {r.end} · Return {f(r.total_return_pct)}% · Average win ₹{f(r.avg_winner_inr)} · Average loss ₹{f(r.avg_loser_inr)}</p>
