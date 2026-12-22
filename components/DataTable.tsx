@@ -40,11 +40,15 @@ export function DataTable<T extends Record<string, any>>({ cols, rows, caption, 
         </table>
       </div>
       <div className="flex items-center gap-3 mt-2 text-chip text-muted flex-wrap">
-        <span>{sorted.length} row{sorted.length === 1 ? '' : 's'}</span><span className="flex-1" />
-        <label className="flex items-center gap-1">Rows <select className="h-6 border border-line bg-surface rounded-pill text-body" value={size} onChange={e => { setSize(+e.target.value); setPage(0); }}>{pageSizes.map(s => <option key={s}>{s}</option>)}</select></label>
-        <Button variant="ghost" className="!h-6" disabled={p === 0} onClick={() => setPage(p - 1)} aria-label="Previous page">Previous</Button>
-        <span className="num">{p + 1} / {pages}</span>
-        <Button variant="ghost" className="!h-6" disabled={p >= pages - 1} onClick={() => setPage(p + 1)} aria-label="Next page">Next</Button>
+        <div className="flex items-center gap-3 max-sm:w-full max-sm:justify-between sm:contents">
+          <span>{sorted.length} row{sorted.length === 1 ? '' : 's'}</span><span className="flex-1 max-sm:hidden" />
+          <label className="flex items-center gap-1">Rows <select className="h-6 max-lg:h-11 border border-line bg-surface rounded-pill text-body" value={size} onChange={e => { setSize(+e.target.value); setPage(0); }}>{pageSizes.map(s => <option key={s}>{s}</option>)}</select></label>
+        </div>
+        <div className="flex items-center gap-3 whitespace-nowrap max-sm:w-full max-sm:justify-center">
+          <Button variant="ghost" className="!h-6" disabled={p === 0} onClick={() => setPage(p - 1)} aria-label="Previous page">Previous</Button>
+          <span className="num">{p + 1} / {pages}</span>
+          <Button variant="ghost" className="!h-6" disabled={p >= pages - 1} onClick={() => setPage(p + 1)} aria-label="Next page">Next</Button>
+        </div>
       </div>
       {footnote && <p className="text-chip text-muted mt-1">{footnote}</p>}
     </div>

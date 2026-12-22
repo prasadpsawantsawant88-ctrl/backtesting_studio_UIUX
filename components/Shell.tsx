@@ -50,7 +50,7 @@ export function Shell({ children }: { children: ReactNode }) {
     sync();window.addEventListener('setup-mode',sync);window.addEventListener('popstate',sync);
     return ()=>{window.removeEventListener('setup-mode',sync);window.removeEventListener('popstate',sync)};
   },[path]);
-  const active = (href: string) => path==='/new'?href===(multiple?'/new/?mode=multiple':'/new/') : (href === '/' ? path === '/' : path === href.replace(/\/$/, ''));
+  const active = (href: string) => path==='/batch'?href==='/new/?mode=multiple':path==='/new'?href===(multiple?'/new/?mode=multiple':'/new/') : (href === '/' ? path === '/' : path === href.replace(/\/$/, ''));
   const [mobile,setMobile]=useState(false);
   useEffect(()=>{
     const query=matchMedia('(max-width: 1023px)');

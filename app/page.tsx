@@ -24,9 +24,9 @@ export default function Dashboard() {
           <Section title="Recent backtests" right={<Link href="/saved/" className="text-base13 text-primary underline">Run history</Link>} />
           {runs == null ? <Skeleton h={120} /> : runs.length === 0 ? <Empty icon="results" text="No backtests yet. Run your first one to see results here." action={<Link href="/new/"><Button variant="primary">New backtest</Button></Link>} /> :
             <ul className="divide-y divide-line border-y border-line">{runs.slice(0, 8).map(r => (
-              <li key={r.id} className="flex items-center gap-3 h-[40px]"><span className="font-semibold truncate">{r.name}</span><span className="text-muted truncate">{r.instrument}</span><span className="flex-1" />
+              <li key={r.id} className="flex items-center gap-x-3 sm:h-[40px] max-sm:flex-wrap max-sm:py-1"><span className="font-semibold sm:truncate max-sm:w-full max-sm:pt-1 break-words">{r.name}</span><span className="text-muted sm:truncate max-sm:break-all">{r.instrument}</span><span className="flex-1" />
                 {r.status !== 'done' && <Chip>{r.status}</Chip>}<span className="text-chip text-muted">{dateOnly(r.created_at)}</span>
-                {r.status === 'done' && <Link className="text-primary underline text-base13" href={`/results/?id=${r.id}`} aria-label={`Open ${r.name} ${r.instrument}`}>Open</Link>}</li>))}</ul>}
+                {r.status === 'done' && <Link className="text-primary underline text-base13 max-sm:inline-flex max-sm:items-center max-sm:justify-end max-sm:min-h-11 max-sm:min-w-11" href={`/results/?id=${r.id}`} aria-label={`Open ${r.name} ${r.instrument}`}>Open</Link>}</li>))}</ul>}
         </>}
         right={<>
           <Section title="Recent scans" right={<Link className="text-primary underline" href="/universe/">All scans</Link>} />

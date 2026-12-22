@@ -29,18 +29,23 @@
 - 3E.3: shared .data-table header contrast and row hover; chart data tables right-align value columns; new StatusBadge for run, batch, scan and trade status. Sorting and filtering unchanged.
 - 3E.4: shared Loading component; better empty states; missing results empty-state icon fixed; visible reasons under disabled run, save and compare buttons (run reason now matches the actual blocker); clearer delete, untrack and save messages.
 - 3E.5: consistent terms (Backtest results, Run history, Top 100 scan, strategy builder); "Previous" pager label; larger help-tooltip hit area; named "Open" links; wrapping fix for scan metrics on phones.
+- 3F: pager controls stay on one row below 640 px; recent backtests use two lines on phones with full names and symbols; /batch highlights Multiple strategies.
 
 ## Design Decisions
 - Kept the existing active state (accent bar, tinted fill, heavier weight), palette and routes.
 
 ## Validation Performed
-- `npm run lint`, `npm run build` and `tests/signals.mjs` pass. No visual browser check.
+- 3F: `npm run lint` and `npm run build` pass.
+- Headless Chromium at 375 and 1366 px, light and dark: dashboard, run history and batch route; no page overflow or page errors; batch highlight also checked collapsed.
 
 ## Known Issues
-- /batch has no highlighted sidebar item (unchanged).
+- Pager checked with a single page only (4 sample rows); page changes not exercised.
+- Batch route checked without a saved batch (highlight only).
+- Not checked on a physical phone or on the Vercel deployment.
 
 ## Pending Tasks
-- 3E.5 Minor usability
+- 3E.5 Minor usability (completed, reviewed by Codex at 45bf844)
+- 3F Final UI/UX cleanup
 
 ## Recommended Next Step
-Visual pass on Vercel (light, dark, 375 px, collapsed sidebar), then hand back to Codex.
+Phase 4: Top 100 Scan and Strategy Discovery.
