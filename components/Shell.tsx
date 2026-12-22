@@ -1,4 +1,5 @@
 'use client';
+import {breathTitles} from './breathTitles';
 import {onDownload} from '@/lib/exports';
 // Group destinations by task. Keep mobile and desktop navigation in sync.
 import Link from 'next/link';
@@ -20,6 +21,22 @@ const TITLES: Record<string, string> = { '/': 'Dashboard','/portfolio':'Portfoli
 const DESCRIPTIONS: Record<string, string> = { '/': 'What needs review after the latest close.', '/portfolio': 'Simulated holdings, closed positions and transactions.', '/new': 'Pick a company and strategy, then run a sample backtest.', '/builder': 'Define entry, exit and risk rules.', '/library': 'Saved and preset strategies.', '/results': 'Performance, risk and trades for one run.', '/compare': 'Compare backtest runs side by side.', '/batch': 'Results for several strategies on one company.', '/saved': 'Completed backtests stored in this browser.', '/universe': 'Find entry signals across the Top 100 list.', '/settings': 'Data sources and preferences.', '/help': 'How the studio works and what its terms mean.', '/account': 'Your preview account.' };
 // Pages with their own main action get a quieter header button.
 const OWN_PRIMARY = ['/builder','/compare','/universe','/batch','/library'];
+
+// Keep accessible text and fall back to normal type for new page names.
+function DisplayTitle({text}:{text:string}) {
+  const artwork=breathTitles[text];
+  if(!artwork)return <>{text}</>;
+  const [width,path]=artwork;
+  return <><span className="sr-only">{text}</span>
+    <svg aria-hidden="true" viewBox={`0 0 ${width} 565`} width={width/500+'em'} className="block h-auto max-w-full fill-current">
+      <path d={path}/>
+    </svg></>;
+}
+
+function PageTitle({text}:{text:string}) {
+  if(text==='Data sources and settings')return <span className="flex flex-wrap gap-x-[0.25em]"><DisplayTitle text="Data sources"/>{' '}<DisplayTitle text="and settings"/></span>;
+  return <DisplayTitle text={text}/>;
+}
 
 function NavItem({ href, label, icon, active, rail, onClick }: { href: string; label: string; icon: IconName; active: boolean; rail: boolean; onClick: () => void }) {
   return (
@@ -80,7 +97,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <button aria-label={mobile?'Close navigation':showRail?'Expand sidebar':'Collapse sidebar'} aria-expanded={mobile?undefined:!showRail} title={mobile?undefined:showRail?'Expand sidebar':'Collapse sidebar'} onClick={() => (window.innerWidth < 1024 ? setDrawer(false) : toggleRail())} className={cx('absolute top-[17px] w-10 h-10 flex items-center justify-center rounded-pill hover:bg-canvas', showRail ? 'left-2' : 'left-[14px]')}>
             <Icon name="menu" stroke="var(--icon)" />
           </button>
-          {!showRail && <div className="absolute left-[63px] top-[17px] flex gap-2 items-center font-semibold leading-tight"><Logo /><span>Backtesting<br/>Studio</span></div>}
+          {!showRail && <div className="absolute left-[63px] top-[17px] flex gap-2 items-center font-semibold leading-tight"><Logo /><span className="text-[19px]"><DisplayTitle text="Backtesting"/><DisplayTitle text="Studio"/></span></div>}
         </div>
         <nav className="flex flex-col flex-1 pb-4">
           {GROUPS.map((g, gi) => (
@@ -104,7 +121,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <header className="flex flex-wrap items-start gap-3 px-4 lg:px-5 pt-4 lg:pt-5 min-h-[80px] pb-4 lg:pb-3">
           <button aria-label="Open navigation" aria-expanded={drawer} onClick={() => setDrawer(true)} className="lg:hidden w-10 h-10 -ml-2 flex items-center justify-center"><Icon name="menu" /></button>
           <div className="flex-1 min-w-0">
-            <h1 className="text-page font-bold text-text m-0 truncate">{TITLES[path] ?? 'Backtesting Studio'}</h1>
+            <h1 className="text-page font-bold text-text m-0 truncate"><PageTitle text={TITLES[path] ?? 'Backtesting Studio'}/></h1>
             {DESCRIPTIONS[path] && <p className="m-0 mt-0.5 text-base13 text-muted">{DESCRIPTIONS[path]}</p>}
           </div>
           <div id="header-slot" className="empty:hidden max-sm:order-last max-sm:w-full flex items-center gap-2 mt-[3px] lg:mt-[3px]" />

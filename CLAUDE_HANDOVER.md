@@ -81,5 +81,9 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - components/Tracker.tsx and app/universe/page.tsx distinguish primary Track on dashboard from Save to library. Each action explains its effect and becomes a destination link after success. The shared controls also appear on backtest results.
 - Production build passed. Local Chromium checked scan actions at 375 and 1366 px in light and dark. Desktop checks confirmed saving alone leaves the dashboard empty, tracking works independently, destination links work, and no purchase appears in Portfolio.
 
+## Typography
+- The sidebar name and page titles use fixed Breath Demo artwork for personal use. Inter supplies digits and remains the interface font. No TTF is bundled. New titles fall back to text.
+- Production build and local Chromium layout checks passed on six routes at 375 px dark and 1366 px light.
+
 ## Recommended Next Step
 Phase 4.7 — Clarify scan progress and completion feedback.
