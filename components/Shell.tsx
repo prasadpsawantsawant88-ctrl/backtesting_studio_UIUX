@@ -3,7 +3,8 @@ import {onDownload} from '@/lib/exports';
 // Group destinations by task. Keep mobile and desktop navigation in sync.
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import {PalettePreview} from './PalettePreview';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Icon, Logo, type IconName } from './Icons';
 import { Banner, Button, Toasts, cx } from './ui';
 import { useApp } from '@/lib/state';
@@ -104,6 +105,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div id="header-slot" className="empty:hidden max-sm:order-last max-sm:w-full flex items-center gap-2 mt-[3px] lg:mt-[3px]" />
           {path!=='/new' && <Button variant="primary" onClick={()=>router.push('/new/')}><span className="max-sm:hidden">New backtest</span><span className="sm:hidden">New</span></Button>}
         </header>
+        {path==='/'&&<Suspense fallback={null}><PalettePreview/></Suspense>}
         <div className="px-5 pb-2 text-chip text-muted">UI preview · Synthetic examples only. Changes are stored in this browser. Runs replay sample results.</div>
         <main className="flex-1 mx-0 lg:mx-5 lg:rounded-card bg-surface border border-line min-w-0">
           {bootError ? <div className="p-6"><Banner kind="error" title="Preview data unavailable">{bootError}. Reload the page and check that browser storage is enabled.</Banner></div>

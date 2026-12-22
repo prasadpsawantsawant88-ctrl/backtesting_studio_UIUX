@@ -14,7 +14,7 @@
   --sidebar:#0e3437; --sidebar-active:#245054;
   --float-shadow:0 8px 24px rgba(14,52,55,.12);
 }
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:not([data-palette]) {
   color-scheme:dark;
   --frame:#0b191c; --surface:#13282c; --canvas:#0b191c; --border:#30494d; --grid:#263f43;
   --text:#f1faf9; --text-body:#dcebea; --muted:#a1b9bc; --icon:#a1b9bc;
@@ -110,4 +110,36 @@ select.studio-field {
 @media (forced-colors:active) {
   select.studio-field {appearance:auto;background-image:none}
   .signal-badge {border:1px solid currentColor}
+}
+
+/* Dashboard comparison. The saved light/dark setting stays untouched. */
+:root[data-palette="earth"] {
+  --frame:#f8fae5; --canvas:#f8fae5; --sidebar:#43766c; --sidebar-active:#315b53;
+  --text:#76453b; --text-body:#263b36; --muted:#54645b; --icon:#54645b;
+  --primary:#37695f; --navy:#76453b; --nav-active-bg:#f3e9d8;
+  --border:#ded7c5; --tab-underline:#76453b;
+}
+:root[data-palette="earth"] .daily-nav {
+  --text-body:#fff; --muted:#f8fae5; --icon:#f8fae5; --canvas:#355f58; --primary:#f8fae5;
+}
+:root[data-palette="earth"] .daily-nav [aria-current="page"] {box-shadow:inset 4px 0 #e2c7a3}
+:root[data-palette="earth"] .signal-tile {border-top:3px solid #b19470}
+:root[data-palette="navy"] {
+  --frame:#ecf0f1; --canvas:#ecf0f1; --sidebar:#2c3e50; --sidebar-active:#192e42;
+  --text:#2c3e50; --text-body:#27394a; --muted:#506273; --icon:#506273;
+  --primary:#984408; --navy:#2c3e50; --nav-active-bg:#fff0df;
+  --border:#d2dbde; --tab-underline:#e67e22;
+}
+:root[data-palette="navy"] .daily-nav {
+  --text-body:#f5f8fa; --muted:#c9d4de; --icon:#c9d4de; --canvas:#203446; --primary:#ffc88d;
+}
+:root[data-palette="navy"] .daily-nav [aria-current="page"] {box-shadow:inset 4px 0 #e67e22}
+:root[data-palette="navy"] .studio-button[data-variant="primary"] {background:#e67e22;color:#102234}
+:root[data-palette="navy"] .studio-button[data-variant="primary"]:enabled:hover {background:#f69640}
+:root[data-palette="navy"] .studio-field {border-color:#95a5a6}
+.palette-option {border:1px solid var(--border)}
+.palette-option:hover {border-color:var(--primary)}
+.palette-option[aria-pressed=true] {
+  border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary);
+  color:var(--navy);background:var(--nav-active-bg);
 }
