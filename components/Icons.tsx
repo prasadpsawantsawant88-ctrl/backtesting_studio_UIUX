@@ -14,6 +14,10 @@ const PATHS: Record<string, import("react").ReactElement> = {
   Buy: <path d="M5 19L19 5M7 5h12v12"/>,
   Hold: <path d="M8 5v14M16 5v14"/>,
   Waiting: <><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></>,
+  portfolio: <><rect x="3" y="7" width="18" height="13" rx="1.5" /><path d="M9 7V4.5h6V7M3 12.5h18" /></>,
+  layers: <path d="M12 3.5l9 4.5-9 4.5L3 8zM3 12l9 4.5 9-4.5M3 16l9 4.5 9-4.5" />,
+  scan: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L20 20" /></>,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   // utility icons in the same style
   trash: <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6" />,
   copy: <><rect x="8" y="8" width="12" height="12" rx="1.5" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></>,

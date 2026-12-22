@@ -35,7 +35,6 @@
 }
 .daily-nav [aria-current="page"] {box-shadow:inset 3px 0 #89e1cc;font-weight:600}
 .daily-nav [aria-label="Backtesting Studio"] {filter:invert(1)}
-.daily-nav button span {background:var(--icon)}
 input, select {accent-color:var(--primary)}
 input:not([type=checkbox]):not([type=radio]).border-line, select.border-line {
   border-color:color-mix(in srgb,var(--muted) 70%,var(--surface));
