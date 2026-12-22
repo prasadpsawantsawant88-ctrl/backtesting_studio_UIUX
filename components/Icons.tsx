@@ -1,4 +1,4 @@
-// Line icons from the design spec: 24x24 view box, stroke 1.2, round caps and joins.
+// Line icons from the design spec: 24x24 view box, stroke 1.6, round caps and joins.
 const PATHS: Record<string, import("react").ReactElement> = {
   dashboard: <><rect x="3" y="3" width="7.5" height="7.5" rx="1" /><rect x="13.5" y="3" width="7.5" height="7.5" rx="1" /><rect x="3" y="13.5" width="7.5" height="7.5" rx="1" /><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1" /></>,
   new: <><circle cx="12" cy="12" r="9" /><path d="M10 8.5v7l5.5-3.5z" /></>,
@@ -10,6 +10,10 @@ const PATHS: Record<string, import("react").ReactElement> = {
   settings: <><circle cx="12" cy="12" r="3.2" /><path d="M12 2.8l1.6 2.3 2.7-.6.9 2.6 2.6.9-.6 2.7 2.3 1.6-2.3 1.6.6 2.7-2.6.9-.9 2.6-2.7-.6L12 21.2l-1.6-2.3-2.7.6-.9-2.6-2.6-.9.6-2.7L2.5 12l2.3-1.6-.6-2.7 2.6-.9.9-2.6 2.7.6z" /></>,
   help: <><circle cx="12" cy="12" r="9" /><path d="M9.2 9.5a2.8 2.8 0 1 1 4.3 2.3c-1 .6-1.5 1.1-1.5 2.2M12 17v.2" /></>,
   account: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="10" r="3" /><path d="M6 18.5c1.2-2.4 3.4-3.5 6-3.5s4.8 1.1 6 3.5" /></>,
+  Sell: <path d="M5 5l14 14M7 19h12V7"/>,
+  Buy: <path d="M5 19L19 5M7 5h12v12"/>,
+  Hold: <path d="M8 5v14M16 5v14"/>,
+  Waiting: <><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></>,
   // utility icons in the same style
   trash: <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6" />,
   copy: <><rect x="8" y="8" width="12" height="12" rx="1.5" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></>,
@@ -23,7 +27,7 @@ const PATHS: Record<string, import("react").ReactElement> = {
 export type IconName = keyof typeof PATHS;
 export function Icon({ name, size = 18, className = '', stroke }: { name: IconName; size?: number; className?: string; stroke?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke ?? 'currentColor'} strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke ?? 'currentColor'} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
       {PATHS[name]}
     </svg>
   );

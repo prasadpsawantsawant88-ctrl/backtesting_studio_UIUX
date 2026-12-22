@@ -8,18 +8,18 @@ export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Bool
 
 type BtnProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'form'> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger'; why?: string; form?: boolean };
 export function Button({ variant = 'secondary', why, form, className, disabled, children, ...rest }: BtnProps) {
-  const base = 'inline-flex items-center justify-center gap-2 rounded-btn text-btn transition-colors duration-[120ms] px-3 ' + (form ? 'h-[34px]' : 'h-[31px]') + ' min-w-[31px] max-lg:min-h-[40px]';
+  const base = 'studio-button inline-flex items-center justify-center gap-2 rounded-btn text-btn px-3 py-1 ' + (form ? 'min-h-10' : 'min-h-9') + ' min-w-9 max-lg:min-h-11';
   const look = {
-    primary: 'bg-primary text-[var(--on-primary)] font-semibold hover:opacity-90',
+    primary: 'bg-primary text-[var(--on-primary)] font-semibold',
     secondary: 'bg-surface border border-line text-body font-semibold hover:bg-canvas',
     ghost: 'text-body hover:bg-canvas',
     danger: 'border border-loss text-loss bg-surface font-semibold hover:bg-canvas',
   }[variant];
-  return <button {...rest} disabled={disabled} title={disabled && why ? why : rest.title} className={cx(base, look, disabled && 'opacity-40 cursor-not-allowed', className)}>{children}</button>;
+  return <button {...rest} disabled={disabled} title={disabled && why ? why : rest.title} data-variant={variant} className={cx(base, look, disabled && 'opacity-40 cursor-not-allowed', className)}>{children}</button>;
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx('bg-surface border border-line', className)}>{children}</div>;
+  return <div className={cx('studio-card bg-surface border border-line rounded-card', className)}>{children}</div>;
 }
 /** Two-panel row: stacks below 1024px; vertical divider on desktop, horizontal rule when stacked. */
 export function Split({ left, right, cols = 'lg:grid-cols-[minmax(0,1.07fr)_minmax(0,1fr)]' }: { left: ReactNode; right: ReactNode; cols?: string }) {
@@ -71,21 +71,21 @@ export function useHashTab(tabs: string[], fallback: string): [string, (t: strin
 }
 
 export function Chip({ children, active, onClick, className }: { children: ReactNode; active?: boolean; onClick?: () => void; className?: string }) {
-  const cls = cx('inline-flex items-center h-[22px] px-2 rounded-pill border text-chip transition-colors duration-[120ms]', active ? 'bg-nav-active border-nav-active text-navy' : 'bg-surface border-line text-body', onClick && 'hover:border-tab-line cursor-pointer', className);
+  const cls = cx('inline-flex items-center min-h-6 px-3 rounded-full border text-chip transition-colors duration-150', active ? 'bg-nav-active border-primary text-navy font-semibold' : 'bg-surface border-line text-body', onClick && 'hover:border-tab-line cursor-pointer py-1 max-lg:min-h-10', className);
   return onClick ? <button type="button" aria-pressed={!!active} onClick={onClick} className={cls}>{children}</button> : <span className={cls}>{children}</span>;
 }
 export function LegendChip({ color, label, off, onClick, dashed }: { color: string; label: string; off?: boolean; onClick?: () => void; dashed?: boolean }) {
   return (
-    <button type="button" aria-pressed={!off} onClick={onClick} className={cx('relative inline-flex items-center h-[21px] pl-[25px] pr-2 rounded-pill border border-line bg-surface text-chip text-body', off && 'opacity-50 line-through')}>
-      <span className="absolute left-[7px] top-[5px] w-[11px] h-[11px] rounded-mark" style={{ background: dashed ? `repeating-linear-gradient(90deg, ${color} 0 3px, transparent 3px 5px)` : color }} />{label}
+    <button type="button" aria-pressed={!off} onClick={onClick} className={cx('relative inline-flex items-center min-h-8 max-lg:min-h-10 pl-7 pr-3 rounded-full border border-line bg-surface text-chip text-body', off && 'opacity-50 line-through')}>
+      <span className="absolute left-2 top-1/2 -translate-y-1/2 w-[11px] h-[11px] rounded-mark" style={{ background: dashed ? `repeating-linear-gradient(90deg, ${color} 0 3px, transparent 3px 5px)` : color }} />{label}
     </button>
   );
 }
 
 export function Banner({ kind, title, children, onClose }: { kind: 'warn' | 'info' | 'error'; title?: string; children?: ReactNode; onClose?: () => void }) {
-  const look = { warn: 'border-yellow text-warn', info: 'bg-nav-active border-nav-active text-navy', error: 'border-loss text-body' }[kind];
+  const look = { warn: 'border-yellow text-warn', info: 'bg-nav-active border-primary text-navy font-semibold', error: 'border-loss text-body' }[kind];
   return (
-    <div role={kind === 'error' ? 'alert' : 'status'} className={cx('relative border rounded-pill px-3 py-2 text-base13 flex gap-2', look)} style={kind === 'warn' ? { background: 'color-mix(in srgb, var(--yellow) 20%, transparent)' } : undefined}>
+    <div role={kind === 'error' ? 'alert' : 'status'} className={cx('relative border rounded-card px-4 py-3 text-base13 flex gap-2', look)} style={kind === 'warn' ? { background: 'color-mix(in srgb, var(--yellow) 20%, transparent)' } : undefined}>
       <Icon name={kind === 'error' ? 'cross' : kind === 'warn' ? 'warn' : 'help'} size={16} className={cx('mt-[2px] shrink-0', kind === 'error' && 'text-loss')} />
       <div className="min-w-0">{title && <div className={cx('font-semibold', kind === 'error' && 'text-loss')}>{title}</div>}<div className={cx(kind === 'error' && 'text-body')}>{children}</div></div>
       {onClose && <button onClick={onClose} aria-label="Dismiss" className="ml-auto self-start"><Icon name="cross" size={14} /></button>}
@@ -136,9 +136,9 @@ export function Field({ label, helper, error, children, className }: { label: st
     </label>
   );
 }
-const inputCls = 'w-full h-[31px] max-lg:h-[40px] rounded-pill border border-line bg-surface px-[10px] text-base13 text-body focus:border-primary disabled:opacity-50';
+const inputCls = 'studio-field min-w-0 w-full h-10 max-lg:h-11 rounded-btn border border-line bg-surface px-3 text-base13 text-body focus:border-primary disabled:opacity-50';
 export function Input({ suffix, className, ...p }: React.InputHTMLAttributes<HTMLInputElement> & { suffix?: string }) {
-  return <span className="relative block"><input {...p} className={cx(inputCls, p.type === 'number' && 'num', suffix && 'pr-9', className)} />{suffix && <span className="absolute right-[10px] top-1/2 -translate-y-1/2 text-muted text-chip pointer-events-none">{suffix}</span>}</span>;
+  return <span className="relative block"><input {...p} className={cx(inputCls, p.type === 'number' && 'num', suffix && 'pr-9', className)} />{suffix && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted text-chip pointer-events-none">{suffix}</span>}</span>;
 }
 export function Select({ className, children, ...p }: React.SelectHTMLAttributes<HTMLSelectElement>) { return <select {...p} className={cx(inputCls, className)}>{children}</select>; }
 
@@ -171,7 +171,7 @@ export function Menu({ trigger, children, align = 'right' }: { trigger: (p: { op
   }, [open]);
   return (
     <div className="relative" ref={ref}>{trigger({ open, toggle: () => setOpen(o => !o) })}
-      {open && <div role="menu" className={cx('absolute z-40 top-[36px] min-w-[200px] bg-surface border border-line rounded-btn shadow-float py-1', align === 'right' ? 'right-0' : 'left-0')}>{children(() => setOpen(false))}</div>}
+      {open && <div role="menu" className={cx('absolute z-40 top-full mt-2 min-w-[200px] bg-surface border border-line rounded-btn shadow-float py-1', align === 'right' ? 'right-0' : 'left-0')}>{children(() => setOpen(false))}</div>}
     </div>
   );
 }

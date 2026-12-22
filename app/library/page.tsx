@@ -21,7 +21,7 @@ const BLURB: Record<string, string> = {
 
 function PresetCard({ p, vals, setVals, use }: { p: Preset; vals: Record<string, Record<string, number>>; setVals: any; use: (id: string, run?: boolean) => void }) {
   return (
-    <article className="border border-line rounded-pill p-3 flex flex-col gap-2 bg-surface">
+    <article className="border border-line rounded-card p-4 flex flex-col gap-2 bg-surface">
       <div><h3 className="font-semibold">{p.name}</h3><div className="text-chip text-muted">{p.family} · {p.mode === 'long_short' ? 'long and short' : 'long only'} · {p.frequency}</div></div>
       <p className="text-base13 text-body">{p.desc}</p>
       {p.params.length > 0 && <div className="grid grid-cols-2 gap-2">{p.params.filter(x => typeof x.default === 'number').map(x => (
@@ -167,7 +167,7 @@ function SavedList({saved,open}:{saved:Saved[];open:(id:number,action?:string)=>
       {visible.map(item=>{
         const {id,name,version,definition:s,conditions,pinned,explanation}=item;
         const checked=view.selected.includes(id);
-        return <li key={id} className={'border rounded-lg p-4 grid grid-cols-1 gap-3 '+(checked?'border-primary':'border-line')}>
+        return <li key={id} className={'border rounded-card p-4 grid grid-cols-1 gap-3 '+(checked?'border-primary':'border-line')}>
           <div className="flex items-center gap-3 flex-wrap">
             <input className="w-5 h-5" type="checkbox" aria-label={'Compare '+name+' v'+version} checked={checked} disabled={!checked&&selected.length>=3} onChange={()=>toggle(id)}/>
             <h3 className="font-semibold break-words">{name} · v{version}</h3>

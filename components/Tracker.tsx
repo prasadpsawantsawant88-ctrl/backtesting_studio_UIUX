@@ -1,4 +1,5 @@
 'use client';
+import {Icon} from './Icons';
 import Link from 'next/link';
 import {useEffect,useState,useMemo} from 'react';
 import {api} from '@/lib/api';
@@ -70,6 +71,12 @@ function FillForm({h,close,day,price}:{h:Watch;close:()=>void;day:number;price:n
 }
 
 const shortDate=(day:number)=>new Date(barDate(day)).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+function SignalBadge({state}:{state:string}){
+  return <span role="status" className="signal-badge" data-signal={state}>
+    <Icon name={state} size={16}/>{state}{state==='Buy'||state==='Sell'?' signal':''}
+  </span>
+}
+
 function HoldingCard({item:h,day,available,portfolio}:{item:Watch;day:number;available:boolean;portfolio:boolean}){
   const [future,setFuture]=useState<number|null>(null);
   const [form,setForm]=useState(false);
@@ -77,7 +84,7 @@ function HoldingCard({item:h,day,available,portfolio}:{item:Watch;day:number;ava
   const {series,now,exit,state}=useMemo(()=>snapshot(h,future??day),[h,future,day]);
   const p=h.position;
   const pnl=p?(now.close-p.price)*p.qty:0;
-  const tone=state==='Sell'?'text-loss':state==='Buy'?'text-gain':'text-body';
+
   function simulate(){
     const next=evaluate(h.strategy,day,day+180);
     for(let i=day+1;i<=day+180;i++){
@@ -90,10 +97,10 @@ function HoldingCard({item:h,day,available,portfolio}:{item:Watch;day:number;ava
     if(action==='remove'&&!confirm('Stop tracking '+h.strategy.instrument+'?'))return;
     try{update(h,action)}catch(e:any){toast(e.message,'error')}
   }
-  return <article id={'holding-'+h.id} className="border border-line rounded-lg p-4 grid grid-cols-1 content-start gap-3 min-w-0 scroll-mt-4">
+  return <article id={'holding-'+h.id} className="border border-line rounded-card p-4 grid grid-cols-1 content-start gap-3 min-w-0 scroll-mt-4">
     <div className="flex flex-wrap justify-between gap-2">
       <div><h3 className="font-semibold text-section">{h.strategy.instrument}</h3><p className="text-base13 text-muted">{h.strategy.name} · Daily</p></div>
-      <strong role="status" className={'text-section '+tone}>{state}{state==='Buy'||state==='Sell'?' signal':''}</strong>
+      <SignalBadge state={state}/>
     </div>
     {future!=null&&<p className="text-warn font-semibold">Scenario preview · {barDate(future)} · No changes saved</p>}
     {h.legacy&&<div className="text-base13">Previously auto-tracked. Confirm a purchase below or <button className="underline" onClick={()=>change('review')}>keep as watch only</button>.</div>}
@@ -179,7 +186,7 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
     </div>
     {portfolio?<>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{kpis.map(([key,value,hint],i)=>
-        <div key={key} className="border border-line p-3 rounded-lg">
+        <div key={key} className="border border-line p-3 rounded-card">
           <div className="text-base13">{key}</div>
           <strong className={'block text-lg num '+(i<2?'':(i===2?total:realized)<0?'text-loss':(i===2?total:realized)>0?'text-gain':'')}>{value}</strong>
           <div className="text-chip text-muted">{hint}</div>
@@ -188,7 +195,7 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
       {positions.some(i=>i.state==='Sell')&&<Link className="underline text-loss" href="/#actions">Review triggered exits on the dashboard →</Link>}
       <div className="flex flex-wrap gap-2">{['Holdings','Closed positions','Transaction history'].map(t=><Button key={t} aria-pressed={tab===t} variant={tab===t?'primary':'secondary'} onClick={()=>{setTab(t);reset()}}>{t}</Button>)}</div>
     </>:<>
-      <div id="actions" className="border border-line rounded-lg bg-canvas p-4 grid grid-cols-1 gap-2 scroll-mt-6">
+      <div id="actions" className="border border-line rounded-card bg-canvas p-4 grid grid-cols-1 gap-2 scroll-mt-6">
         <div className="flex flex-wrap gap-2 justify-between items-center">
           <h3 className="text-section font-semibold" aria-live="polite">Pending review · {pending.length}</h3>
           {!!actions.length&&<span className="text-base13">{actions.length-pending.length} of {actions.length} reviewed</span>}
@@ -203,7 +210,7 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
             const done=h.reviewedDay===day;
             return <div key={h.id} className="flex flex-wrap gap-3 items-center border-t border-line py-2 text-base13">
               <div className="flex-1 min-w-[145px]">
-                <strong className={state==='Sell'?'text-loss':'text-gain'}>{state} signal</strong> · <strong>{h.strategy.instrument}</strong> · {h.strategy.name}
+                <SignalBadge state={state}/> · <strong>{h.strategy.instrument}</strong> · {h.strategy.name}
                 <p>{h.position?series.exit:series.entry} · {barDate(exit??day)}</p>
                 {exit!=null&&exit<day&&<p className="text-warn">Triggered {day-exit} simulated {day-exit===1?'session':'sessions'} ago · Position still open</p>}
               </div>
@@ -222,9 +229,9 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
         <button className="text-primary underline text-base13" onClick={reset}>Show all</button>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">{Object.entries(signalLabels).map(([state,label])=>
-        <button key={state} aria-pressed={filter===state} onClick={()=>{setFilter(filter===state?'All':state);setQuery('')}} className={'border rounded-lg p-3 text-left hover:border-primary '+(filter===state?'border-primary bg-canvas':'border-line')}>
+        <button key={state} aria-pressed={filter===state} onClick={()=>{setFilter(filter===state?'All':state);setQuery('')}} className={'signal-tile border rounded-card p-4 text-left hover:border-primary '+(filter===state?'border-primary bg-canvas':'border-line')}>
           <div className={'font-semibold text-base13 '+(state==='Sell'?'text-loss':state==='Buy'?'text-gain':'text-body')}>{label}</div>
-          <strong className="text-2xl num">{items.filter(i=>i.state===state).length}</strong>
+          <span className="flex items-center justify-between mt-1"><strong className="text-2xl num">{items.filter(i=>i.state===state).length}</strong><Icon name={state} size={24} className={state==='Sell'?'text-loss':state==='Buy'?'text-gain':'text-muted'}/></span>
         </button>)}</div>
     </>}
     {(portfolio||rows.length>0)&&<Input type="search" aria-label="Search portfolio and strategies" placeholder="Search by symbol or strategy" value={query} onChange={e=>setQuery(e.target.value)}/>}

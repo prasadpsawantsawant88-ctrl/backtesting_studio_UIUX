@@ -97,7 +97,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </aside>
 
       <div inert={drawer} className="flex-1 min-w-0 flex flex-col">
-        <header className="flex flex-wrap items-start gap-3 px-4 lg:pl-[18px] lg:pr-[17px] pt-4 lg:pt-[21px] min-h-[85px] pb-4 lg:pb-0">
+        <header className="flex flex-wrap items-start gap-3 px-4 lg:px-5 pt-4 lg:pt-5 min-h-[80px] pb-4 lg:pb-0">
           <button aria-label="Open navigation" aria-expanded={drawer} onClick={() => setDrawer(true)} className="lg:hidden w-10 h-10 -ml-2 flex items-center justify-center"><Icon name="dashboard" /></button>
           <h1 className="text-page font-bold text-text m-0 truncate">{TITLES[path] ?? 'Backtesting Studio'}</h1>
           <div className="flex-1" />
@@ -105,7 +105,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {path!=='/new' && <Button variant="primary" onClick={()=>router.push('/new/')}><span className="max-sm:hidden">New backtest</span><span className="sm:hidden">New</span></Button>}
         </header>
         <div className="px-5 pb-2 text-chip text-muted">UI preview · Synthetic examples only. Changes are stored in this browser. Runs replay sample results.</div>
-        <main className="flex-1 mx-0 lg:ml-[18px] lg:mr-[17px] bg-surface border border-line min-w-0">
+        <main className="flex-1 mx-0 lg:mx-5 lg:rounded-card bg-surface border border-line min-w-0">
           {bootError ? <div className="p-6"><Banner kind="error" title="Preview data unavailable">{bootError}. Reload the page and check that browser storage is enabled.</Banner></div>
             : !ready ? <div className="p-6 text-muted">Loading…</div> : children}
         </main>

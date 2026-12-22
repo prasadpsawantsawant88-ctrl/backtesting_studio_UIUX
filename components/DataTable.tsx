@@ -19,7 +19,7 @@ export function DataTable<T extends Record<string, any>>({ cols, rows, caption, 
   const view = sorted.slice(p * size, p * size + size);
   const th = (c: Col<T>, i: number) => (
     <th key={c.key} scope="col" aria-sort={sort?.key === c.key ? (sort.desc ? 'descending' : 'ascending') : 'none'}
-      className={cx('sticky top-0 z-10 bg-surface border-b border-line px-3 font-semibold text-body whitespace-nowrap', c.align === 'right' ? 'text-right' : 'text-left', i === 0 && 'max-sm:left-0 max-sm:z-20')} style={{ height: dense ? 32 : 36 }}>
+      className={cx('sticky top-0 z-10 bg-canvas border-b border-line px-3 font-semibold text-body whitespace-nowrap', c.align === 'right' ? 'text-right' : 'text-left', i === 0 && 'max-sm:left-0 max-sm:z-20')} style={{ height: dense ? 32 : 36 }}>
       <button className="inline-flex items-center gap-1" onClick={() => setSort(s => (s?.key === c.key ? { key: c.key, desc: !s.desc } : { key: c.key, desc: false }))} title={c.tip}>
         {c.label}{sort?.key === c.key && <Icon name={sort.desc ? 'down' : 'up'} size={11} />}
       </button>
@@ -27,7 +27,7 @@ export function DataTable<T extends Record<string, any>>({ cols, rows, caption, 
   );
   return (
     <div>
-      <div className="overflow-auto max-h-[560px] border border-line">
+      <div className="overflow-auto rounded-card max-h-[560px] border border-line">
         <table className="w-full text-base13 border-collapse"><caption className="sr-only">{caption}</caption>
           <thead><tr>{cols.map(th)}</tr></thead>
           <tbody>

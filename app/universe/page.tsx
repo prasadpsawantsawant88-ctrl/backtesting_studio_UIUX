@@ -30,7 +30,7 @@ const STATUS: Record<string, string> = { queued: 'Waiting', scanning: 'Checking 
 const tone = (s: string) => (s === 'done' ? 'text-gain' : s === 'failed' ? 'text-loss' : s === 'no_active' ? 'text-muted' : 'text-body');
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className="border border-line p-4 grid gap-3 grid-cols-[minmax(0,1fr)] min-w-0"><h3 className="text-[18px] font-semibold">{title}</h3>{children}</section>;
+  return <section className="rounded-card border border-line p-4 grid gap-3 grid-cols-[minmax(0,1fr)] min-w-0"><h3 className="text-[18px] font-semibold">{title}</h3>{children}</section>;
 }
 
 function Tile({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
