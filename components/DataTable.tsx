@@ -28,7 +28,7 @@ export function DataTable<T extends Record<string, any>>({ cols, rows, caption, 
   return (
     <div>
       <div className="overflow-auto max-h-[560px] border border-line">
-        <table className="w-full text-[13px] border-collapse"><caption className="sr-only">{caption}</caption>
+        <table className="w-full text-base13 border-collapse"><caption className="sr-only">{caption}</caption>
           <thead><tr>{cols.map(th)}</tr></thead>
           <tbody>
             {view.length === 0 && <tr><td colSpan={cols.length} className="px-3 py-8 text-center text-muted">{empty ?? 'No rows.'}</td></tr>}

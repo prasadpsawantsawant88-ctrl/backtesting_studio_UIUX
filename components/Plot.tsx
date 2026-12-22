@@ -1,5 +1,5 @@
 'use client';
-// Plotly wrapper: design-spec colours, 9px axis text (11px under 1024px), thin grid, dark tooltips.
+// Plotly wrapper: design-spec colours, responsive axis labels, thin grid, dark tooltips.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, cx } from './ui';
 
@@ -30,13 +30,13 @@ function useNarrow() {
 }
 
 export function baseLayout(t: Tokens, narrow: boolean, extra: Record<string, any> = {}) {
-  const axisFont = { size: narrow ? 11 : 9, color: t['text-body'] };
+  const axisFont = { size: narrow ? 11 : 12, color: t['text-body'] };
   const axis = { gridcolor: t.grid, gridwidth: 0.9, zeroline: false, linecolor: t.border, tickfont: axisFont, automargin: true };
   return {
     paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', autosize: true,
-    font: { family: '"Nunito Sans", Mulish, "Segoe UI", system-ui, sans-serif', color: t['text-body'], size: narrow ? 11 : 11 },
+    font: { family: '"Inter Variable", "Segoe UI", system-ui, sans-serif', color: t['text-body'], size: 12 },
     margin: { l: 48, r: 18, t: 8, b: 34 }, hovermode: 'x unified', showlegend: false,
-    hoverlabel: { bgcolor: t.tooltip, bordercolor: t.tooltip, font: { color: '#ffffff', size: 11 } },
+    hoverlabel: { bgcolor: t.tooltip, bordercolor: t.tooltip, font: { color: '#ffffff', size: 13 } },
     xaxis: { ...axis, ...(extra.xaxis || {}) }, yaxis: { ...axis, ...(extra.yaxis || {}) },
     ...Object.fromEntries(Object.entries(extra).filter(([k]) => k !== 'xaxis' && k !== 'yaxis')),
   };
@@ -69,7 +69,7 @@ export function ChartFrame({ children, columns, rows, caption }: { children: Rea
       <div className="flex justify-end -mb-1"><Button variant="ghost" className="!h-6 !px-2 text-chip" aria-pressed={table} onClick={() => setTable(v => !v)}>{table ? 'View chart' : 'View as table'}</Button></div>
       {table ? (
         <div className="max-h-[321px] overflow-auto border border-line">
-          <table className="w-full text-[13px]"><caption className="sr-only">{caption}</caption>
+          <table className="w-full text-base13"><caption className="sr-only">{caption}</caption>
             <thead className="sticky top-0 bg-surface"><tr>{columns.map(c => <th key={c} scope="col" className="text-left font-semibold px-2 py-1 border-b border-line">{c}</th>)}</tr></thead>
             <tbody>{rows.slice(0, 2000).map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className="px-2 py-1 border-b border-line num">{c}</td>)}</tr>)}</tbody></table>
         </div>

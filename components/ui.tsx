@@ -51,7 +51,7 @@ export function Tabs({ tabs, active, onChange, right }: { tabs: { id: string; la
       <div className="flex gap-7 flex-1 min-w-max">
         {tabs.map(t => (
           <button key={t.id} role="tab" tabIndex={active===t.id?0:-1} aria-selected={active === t.id} onClick={() => onChange(t.id)}
-            className={cx('whitespace-nowrap px-[6px] h-[49px] text-[13.5px] border-b-2 transition-colors duration-[120ms] max-lg:min-h-[40px]', active === t.id ? 'text-navy font-semibold border-tab-line' : 'text-body border-transparent hover:text-text')}>
+            className={cx('whitespace-nowrap px-[6px] h-[49px] text-base13 border-b-2 transition-colors duration-[120ms] max-lg:min-h-[40px]', active === t.id ? 'text-navy font-semibold border-tab-line' : 'text-body border-transparent hover:text-text')}>
             {t.done && <Icon name="check" size={12} className="inline mr-1 -mt-0.5" />}{t.label}
           </button>
         ))}
@@ -123,8 +123,8 @@ export const Unavailable = ({ reason }: { reason: string }) => <span className="
 export function StatBlock({ label, value, tone, tip, caption }: { label: ReactNode; value: ReactNode; tone?: string; tip?: string; caption?: ReactNode }) {
   return (
     <div className="min-w-0">
-      <div className={cx('text-big font-light text-text num tracking-[0.2px] break-words', tone)}>{value}</div>
-      <div className="text-base13 text-[#444] dark:text-body leading-4 mt-1">{label}{tip && <Help text={tip} />}{caption && <div className="text-muted">{caption}</div>}</div>
+      <div className={cx('text-big font-semibold text-text num break-words', tone)}>{value}</div>
+      <div className="text-base13 text-body leading-5 mt-1">{label}{tip && <Help text={tip} />}{caption && <div className="text-muted">{caption}</div>}</div>
     </div>
   );
 }

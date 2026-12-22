@@ -42,11 +42,22 @@ input:not([type=checkbox]):not([type=radio]).border-line, select.border-line {
 }
 input.border-line:focus, select.border-line:focus {border-color:var(--primary)}
 html { -webkit-font-smoothing: antialiased; }
-body { margin: 0; background: var(--frame); color: var(--text-body); font: 400 13.5px/20px "Nunito Sans", Mulish, "Segoe UI", system-ui, sans-serif; }
+body { margin: 0; background: var(--frame); color: var(--text-body); font: 400 14px/1.5 "Inter Variable", "Segoe UI", system-ui, sans-serif; }
 
-.num, td.num, th.num { font-variant-numeric: tabular-nums; }
+body, input, select, button, .num { font-variant-numeric: lining-nums tabular-nums; }
+h1, h2, h3 { text-wrap: balance; }
+h1.text-page { font-weight: 700; letter-spacing: -.038em; }
+h2, h3, .text-section { letter-spacing: -.018em; }
+.text-big { letter-spacing: -.035em; }
+.daily-nav nav .text-chip { font-size:11px; font-weight:650; letter-spacing:.09em; text-transform:uppercase; }
+.daily-nav a { font-weight:500; }
+.daily-nav [aria-current="page"] { font-weight:650; }
+@media (max-width: 639px) {
+  input:not([type=checkbox]):not([type=radio]), select, textarea {font-size:16px}
+  h1.text-page { white-space:normal; overflow:visible; max-width:calc(100% - 132px); }
+}
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-button { font: inherit; }
+button { font-family: inherit; }
 ::selection { background: var(--nav-active-bg); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .skeleton { background: var(--border); border-radius: 4px; animation: pulse 1.4s ease-in-out infinite; }

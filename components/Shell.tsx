@@ -90,7 +90,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </div>
           ))}
           <div className="mt-auto pt-6">
-            {!showRail && <p className="mx-4 mb-2 text-[11px] leading-[14px] text-muted">End-of-day preview · No live orders.</p>}
+            {!showRail && <p className="mx-4 mb-2 text-[12px] leading-[17px] text-muted">End-of-day preview · No live orders.</p>}
             {BOTTOM.map(([href, label, icon]) => <NavItem key={href} href={href} label={label} icon={icon} active={active(href)} rail={showRail} onClick={() => setDrawer(false)} />)}
           </div>
         </nav>
@@ -99,7 +99,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <div inert={drawer} className="flex-1 min-w-0 flex flex-col">
         <header className="flex flex-wrap items-start gap-3 px-4 lg:pl-[18px] lg:pr-[17px] pt-4 lg:pt-[21px] min-h-[85px] pb-4 lg:pb-0">
           <button aria-label="Open navigation" aria-expanded={drawer} onClick={() => setDrawer(true)} className="lg:hidden w-10 h-10 -ml-2 flex items-center justify-center"><Icon name="dashboard" /></button>
-          <h1 className="text-page font-normal text-text m-0 truncate">{TITLES[path] ?? 'Backtesting Studio'}</h1>
+          <h1 className="text-page font-bold text-text m-0 truncate">{TITLES[path] ?? 'Backtesting Studio'}</h1>
           <div className="flex-1" />
           <div id="header-slot" className="empty:hidden max-sm:order-last max-sm:w-full flex items-center gap-2 mt-[3px] lg:mt-[3px]" />
           {path!=='/new' && <Button variant="primary" onClick={()=>router.push('/new/')}><span className="max-sm:hidden">New backtest</span><span className="sm:hidden">New</span></Button>}

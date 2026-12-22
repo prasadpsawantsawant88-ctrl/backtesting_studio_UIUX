@@ -1,7 +1,5 @@
 import type { Metadata } from 'next';
-import '@fontsource/nunito-sans/300.css';
-import '@fontsource/nunito-sans/400.css';
-import '@fontsource/nunito-sans/600.css';
+import '@fontsource-variable/inter/index.css';
 import '@fontsource/jetbrains-mono/400.css';
 import './globals.css';
 import { AppProvider } from '@/lib/state';
