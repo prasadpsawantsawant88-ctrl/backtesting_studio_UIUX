@@ -107,7 +107,7 @@ export default function Builder() {
             </div>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Edit rules">
               {tabs.map(({id,label})=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}
-                className={'border px-4 py-2 rounded-lg text-base13 font-semibold '+(tab===id?'bg-primary text-white border-primary':'border-line')}>
+                className={'border px-4 py-2 rounded-lg text-base13 font-semibold '+(tab===id?'bg-primary text-[var(--on-primary)] border-primary':'border-line')}>
                 {label} · {strategy[id]?.conditions?.length??0}{rowErrors[id]?' !':''}
               </button>)}
             </div>

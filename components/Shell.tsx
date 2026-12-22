@@ -68,15 +68,15 @@ export function Shell({ children }: { children: ReactNode }) {
   const showRail = rail && !mobile;
 
   return (
-    <div className="relative bg-canvas lg:flex min-h-screen lg:min-h-[calc(100vh-46px)]">
+    <div className="relative bg-canvas lg:flex min-h-screen">
       {drawer && <div className="fixed inset-0 bg-black/30 z-40 lg:hidden" onClick={() => setDrawer(false)} aria-hidden />}
-      <aside inert={mobile&&!drawer} aria-label="Primary" className={cx('bg-surface overflow-y-auto lg:sticky lg:top-0 lg:h-screen flex flex-col shrink-0 z-50 transition-[width,transform] duration-[180ms]',
+      <aside inert={mobile&&!drawer} aria-label="Primary" className={cx('daily-nav overflow-y-auto lg:sticky lg:top-0 lg:h-screen flex flex-col shrink-0 z-50 transition-[width,transform] duration-[180ms]',
         'max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:w-[216px]', drawer ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full', showRail ? 'lg:w-[56px]' : 'lg:w-[216px]')}>
         <div className="relative h-[74px] shrink-0">
           <button aria-label={mobile?"Close navigation":"Collapse or expand sidebar"} onClick={() => (window.innerWidth < 1024 ? setDrawer(false) : toggleRail())} className="absolute left-[31px] top-[26px] w-4 h-[11px] max-lg:min-h-[40px]" style={{ left: showRail ? 20 : 31 }}>
             {[0, 5, 10].map(y => <span key={y} className="absolute left-0 w-4 h-[1.4px] bg-[#9a9a9a]" style={{ top: y }} />)}
           </button>
-          {!showRail && <div className="absolute left-[71px] top-[17px]"><Logo /></div>}
+          {!showRail && <div className="absolute left-[63px] top-[17px] flex gap-2 items-center font-semibold leading-tight"><Logo /><span>Backtesting<br/>Studio</span></div>}
         </div>
         <nav className="flex flex-col flex-1 pb-4">
           {GROUPS.map((g, gi) => (
