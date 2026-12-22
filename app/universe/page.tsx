@@ -50,6 +50,7 @@ const metrics = {
   profit_factor:'Profit factor', win_rate_pct:'Win rate %', n_trades:'Trades'
 };
 type Metric = keyof typeof metrics;
+const primaryMetrics:Metric[]=['cagr_pct','sharpe','max_drawdown_pct','n_trades'];
 const keys = Object.keys(metrics) as Metric[];
 const defaults = {
   company:'', strategy:'', sort:'cagr_pct' as Metric,
@@ -111,7 +112,7 @@ function Results({run}:{run:Run}){
   const exportUrl='/api/universe/runs/'+run.id+'/export?ids='+rows.map(r=>r.backtest_id).join(',')+'&format=';
   const day=run.signalDay;
   return <Section title={day!=null?'Entry matches · '+barDate(day):'Archived sample results'}>
-    <p className="text-base13">{day!=null?'Simulated daily signals. Save a rule to your library or track it on the dashboard. Neither records a purchase.':'Run a new scan to enable tracking.'} <Link className="text-primary underline" href="/">Tracked strategies</Link></p>
+    <p className="text-base13">{day!=null?'Simulated daily signals. Open Details & actions to save a rule or track it on the dashboard. Neither records a purchase.':'Run a new scan to enable tracking.'} <Link className="text-primary underline" href="/">Tracked strategies</Link></p>
     <p className="text-chip text-muted">Sample performance repeats across companies. These figures do not measure the displayed signals.</p>
     <div className="grid gap-3 sm:grid-cols-3">
       <Field label="Company or symbol"><Input placeholder="Search matches" value={q.company} onChange={setF('company')}/></Field>
@@ -145,22 +146,45 @@ function Results({run}:{run:Run}){
     {!rows.length&&<p>{all.length?'No matches meet these filters. Try lowering a minimum or resetting the filters.':'No completed matches for this scan.'}</p>}
     {rows.map(r=>{
       const id=r.backtest_id!;
-      return <article key={id} className="grid gap-3 border-t border-line py-3 text-base13">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex gap-3 items-center">
+      const lowSample=r.n_trades!=null&&r.n_trades<5;
+      return <article key={id} className="border-t border-line py-2 text-base13">
+        <div className="grid gap-2 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center">
+          <div className="flex gap-2 items-center">
             <input type="checkbox" className="w-5 h-5 shrink-0" aria-label={'Compare '+r.symbol+' '+r.strategy} checked={ids.includes(id)} disabled={ids.length>=6&&!ids.includes(id)} onChange={()=>toggle(id)}/>
-            <div><strong>{r.symbol}</strong> · {r.company}<br/>
+            <div className="min-w-0 break-words">
+              <strong>{r.symbol}</strong> <span className="text-muted">· {r.company}</span><br/>
               <Link className="text-primary underline" href={'/results/?id='+id+'&scan='+run.id}>{r.strategy}</Link>
             </div>
           </div>
-          {r.signalDay!=null&&<TrackButton id={id} scan={run.id}/>}
+          <dl className="grid grid-cols-[1fr_1fr_2fr_auto] lg:grid-cols-4 gap-2 text-right tabular-nums">
+            {primaryMetrics.map(k=><div key={k}>
+              <dt className="text-muted text-chip">{metrics[k]}</dt>
+              <dd className={'num '+(k===q.sort?'font-semibold text-primary':'')}>{f(r[k],k==='n_trades'?0:2)}</dd>
+            </div>)}
+          </dl>
         </div>
-        <dl className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
-          {keys.map(k=><div key={k}><dt className="text-muted text-chip">{metrics[k]}</dt><dd className={'num '+(k===q.sort?'font-semibold text-primary':'')}>{f(r[k],k==='n_trades'?0:2)}{k==='n_trades'&&r.n_trades!=null&&r.n_trades<5&&<span className="ml-2 inline-flex items-center font-normal"><StatusBadge tone="warn">Low sample</StatusBadge><Help label="About low sample" text="Fewer than 5 completed trades. Historical performance may be unreliable due to the limited sample size."/></span>}</dd></div>)}
-        </dl>
-        <details><summary className="cursor-pointer">{r.activation||'Entry rule'} · More metrics</summary>
-          <p>{r.start} – {r.end} · Return {f(r.total_return_pct)}% · Average win ₹{f(r.avg_winner_inr)} · Average loss ₹{f(r.avg_loser_inr)}</p>
-        </details>
+        <div className="relative">
+          <details>
+            <summary aria-label={'Details for '+r.symbol+' '+r.strategy} className={'cursor-pointer py-2 text-primary font-semibold '+(lowSample?'pr-32':'')}>
+              {r.signalDay!=null?'Details & actions':'More metrics'}
+              {!primaryMetrics.includes(q.sort)&&<span className="ml-2 inline-block num">{metrics[q.sort]} {f(r[q.sort])}</span>}
+            </summary>
+            <div className="grid gap-2 bg-canvas rounded-btn p-3">
+              <p>{r.activation||'Entry rule'}</p>
+              <dl className="grid grid-cols-2 md:grid-cols-5 gap-2">
+                {keys.filter(k=>!primaryMetrics.includes(k)).map(k=><div key={k}><dt className="text-muted">{metrics[k]}</dt><dd className="num">{f(r[k])}</dd></div>)}
+                <div><dt className="text-muted">Return %</dt><dd className="num">{f(r.total_return_pct)}</dd></div>
+                <div><dt className="text-muted">Average win ₹</dt><dd className="num">{f(r.avg_winner_inr)}</dd></div>
+                <div><dt className="text-muted">Average loss ₹</dt><dd className="num">{f(r.avg_loser_inr)}</dd></div>
+              </dl>
+              <p className="text-muted">{r.start} – {r.end}</p>
+              {r.signalDay!=null&&<TrackButton id={id} scan={run.id}/>}
+            </div>
+          </details>
+          {lowSample&&<span className="absolute top-0 right-0 inline-flex items-center py-2 pr-2 [&_[role=tooltip]]:right-0 [&_[role=tooltip]]:left-auto [&_[role=tooltip]]:translate-x-0">
+            <StatusBadge tone="warn">Low sample</StatusBadge><Help label="About low sample" text="Fewer than 5 completed trades. Historical performance may be unreliable due to the limited sample size."/>
+          </span>}
+        </div>
       </article>
     })}
     <details><summary className="cursor-pointer font-semibold">Full scan rankings and strategy comparison · ignores match filters</summary>

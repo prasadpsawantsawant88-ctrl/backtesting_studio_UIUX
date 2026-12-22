@@ -69,5 +69,9 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Updated the existing match filter in app/universe/page.tsx. Blank and zero disable it. Positive minimums exclude missing counts. Ranking rules are unchanged.
 - Type-check and production build passed. Local Chromium at 375 px light and 1366 px dark with synthetic matches covered blank, 0, 1, 5, 10, empty results, invalid input, company search, sort, Back to scan, reset and the low-sample badge. No missing counts in the fixture.
 
+## Phase 4.4 Compact scan matches
+- app/universe/page.tsx keeps four metrics visible and shows the sort value when sorting by win rate or profit factor. Details & actions expands the entry rule, additional metrics, save and track controls. Low sample warnings remain visible.
+- Local type-check, production build and Chromium checks passed at 375 and 1366 px in both themes. Covered filters, sorting, comparison selection, tooltips, expanding rows and returning from a result. Also tested saving and tracking on desktop. For 25 synthetic matches, the mobile row heights totalled 3,600 px, down from 7,760 px.
+
 ## Recommended Next Step
-Phase 4.4 — Compact results layout.
+Phase 4.5 — Separate signals from historical performance.
