@@ -25,7 +25,7 @@ export default function Saved() {
   const visible=rows.filter(r=>(r.name+' '+r.instrument).toLowerCase().includes(search.trim().toLowerCase()));
   const ids=selected.filter(id=>rows.some(r=>r.id===id));
   return (
-    <Card><div className="p-4 lg:pl-[22px] lg:pr-[56px] grid grid-cols-1 gap-4">
+    <Card><div className="p-4 lg:p-6 grid grid-cols-1 gap-4">
       {scans.length>0&&<details><summary className="cursor-pointer font-semibold">Saved scans ({scans.length})</summary>
       {scans.map(s=><Link key={s.id} className="block py-2 text-primary underline" href={'/universe/?run='+s.id}>{new Date(s.created_at).toLocaleString()} · {s.counts.active_found} matches</Link>)}</details>}
       {batches.length>0&&<section><h2 className="text-section font-semibold">Batch results</h2>

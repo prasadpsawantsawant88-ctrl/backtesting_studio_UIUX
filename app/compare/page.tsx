@@ -54,7 +54,7 @@ export default function Compare() {
   const traces = useMemo(() => (!t.grid ? [] : curves.map((c, i) => lineTrace(c.eq.map(p => p.date), c.eq.map(p => p.equity), palette[i % 6], { name: `${c.name} (${c.label})`, hover: '₹%{y:,.0f}', hidden: hidden[c.id + c.label] }))), [curves, t, hidden]);
   const names = Object.fromEntries(list.map(l => [l.id, `${l.name} on ${l.instrument}`]));
   return (
-    <Card><div className="p-4 lg:pl-[22px] lg:pr-[56px] grid grid-cols-1 gap-5">
+    <Card><div className="p-4 lg:p-6 grid grid-cols-1 gap-5">
       {library&&<Link className="text-primary underline" href="/library/">Back to library</Link>}
       {scan&&<Link className="text-primary underline" href={"/universe/?run="+encodeURIComponent(scan)}>Back to scan</Link>}
       <Banner kind="warn">This table ranks nothing and picks no winner. Choosing the best of several backtests on the same period inflates apparent performance; use a validation window to choose and look at the test window once.</Banner>

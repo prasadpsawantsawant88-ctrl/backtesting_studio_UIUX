@@ -81,7 +81,7 @@ function Inner() {
   return (
     <Card>
       {b.synthetic && <SyntheticRibbon />}
-      <div className="p-4 lg:pl-[22px] lg:pr-[56px] grid grid-cols-[minmax(0,1fr)] gap-4">
+      <div className="p-4 lg:p-6 grid grid-cols-[minmax(0,1fr)] gap-4">
         <Section title={`${items.length} strategies on ${b.instrument}`} />
         {b.setup&&<div><Button onClick={()=>{
           const draft=crypto.randomUUID();

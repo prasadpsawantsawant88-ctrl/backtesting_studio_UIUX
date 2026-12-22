@@ -15,7 +15,7 @@ const FAQ: [string, string][] = [
 ];
 export default function Help() {
   return (
-    <Card><div className="p-4 lg:pl-[22px] lg:pr-[56px] grid gap-6 max-w-[860px]">
+    <Card><div className="p-4 lg:p-6 grid gap-6 max-w-[860px]">
       <div><Section title="Common questions" /><div className="grid gap-4">{FAQ.map(([q, a]) => <div key={q}><h3 className="font-semibold">{q}</h3><p className="text-body">{a}</p></div>)}</div></div>
       <div><Section title="Glossary" /><dl className="grid gap-3">{Object.entries(GLOSSARY).map(([k, v]) => <div key={k}><dt className="font-semibold">{k}</dt><dd className="text-body">{v}</dd></div>)}</dl></div>
     </div></Card>

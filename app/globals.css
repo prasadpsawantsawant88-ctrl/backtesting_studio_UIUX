@@ -53,7 +53,7 @@ h2, h3, .text-section { letter-spacing: -.018em; }
 .daily-nav [aria-current="page"] { font-weight:650; }
 @media (max-width: 639px) {
   input:not([type=checkbox]):not([type=radio]), select, textarea {font-size:16px}
-  h1.text-page { white-space:normal; overflow:visible; max-width:calc(100% - 132px); }
+  h1.text-page { white-space:normal; overflow:visible; }
 }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 button { font-family: inherit; }

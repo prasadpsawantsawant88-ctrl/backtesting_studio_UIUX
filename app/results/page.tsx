@@ -31,7 +31,7 @@ function Inner() {
   if (err) return <Banner kind="error" title="Could not load results">{err} <Link className="underline" href="/saved/">Return to run history</Link></Banner>;
   if (!res) return <div className="grid grid-cols-1 gap-3"><Skeleton h={49} /><Skeleton h={320} /></div>;
   return <div className="grid grid-cols-1 gap-3">
-    <header className="px-4 pt-3"><h2 className="text-xl font-semibold">{res.strategy.instrument} · {res.strategy.name}</h2></header>
+    <header className="px-4 pt-3"><h2 className="text-section font-semibold">{res.strategy.instrument} · {res.strategy.name}</h2></header>
     {params.get("library")&&<Link className="text-primary underline" href="/library/">Back to library</Link>}
     {batch && <div><Link className="text-primary underline" href={`/batch/?id=${batch}`}>← Back to batch results</Link></div>}
     <nav aria-label="Run actions" className="px-4 pt-3 flex flex-wrap gap-4 text-primary text-base13 [&>a]:underline">

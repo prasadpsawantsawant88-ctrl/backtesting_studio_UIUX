@@ -17,6 +17,10 @@ const GROUPS: { title:string; items:[string,string,IconName][] }[] = [
 const BOTTOM: [string, string, IconName][] = [['/settings/', 'Settings', 'settings'], ['/help/', 'Help', 'help'], ['/account/', 'Account', 'account']];
 const TITLES: Record<string, string> = { '/': 'Dashboard','/portfolio':'Portfolio', '/new': 'New backtest', '/builder': 'Strategy builder', '/library': 'Strategy library', '/results': 'Backtest results', '/compare': 'Compare runs', '/batch':'Batch results', '/saved': 'Run history', '/universe': 'Top 100 scan', '/settings': 'Data sources and settings', '/help': 'Help', '/account': 'Account' };
 
+const DESCRIPTIONS: Record<string, string> = { '/': 'What needs review after the latest close.', '/portfolio': 'Simulated holdings, closed positions and transactions.', '/new': 'Pick a company and strategy, then run a sample backtest.', '/builder': 'Define entry, exit and risk rules.', '/library': 'Saved and preset strategies.', '/results': 'Performance, risk and trades for one run.', '/compare': 'Compare backtest runs side by side.', '/batch': 'Results for several strategies on one company.', '/saved': 'Completed backtests stored in this browser.', '/universe': 'Find entry signals across the Top 100 list.', '/settings': 'Data sources and preferences.', '/help': 'How the studio works and what its terms mean.', '/account': 'Your preview account.' };
+// Pages with their own main action get a quieter header button.
+const OWN_PRIMARY = ['/builder','/compare','/universe','/batch','/library'];
+
 function NavItem({ href, label, icon, active, rail, onClick }: { href: string; label: string; icon: IconName; active: boolean; rail: boolean; onClick: () => void }) {
   return (
     <Link href={href} onClick={e=>{
@@ -97,12 +101,14 @@ export function Shell({ children }: { children: ReactNode }) {
       </aside>
 
       <div inert={drawer} className="flex-1 min-w-0 flex flex-col">
-        <header className="flex flex-wrap items-start gap-3 px-4 lg:px-5 pt-4 lg:pt-5 min-h-[80px] pb-4 lg:pb-0">
+        <header className="flex flex-wrap items-start gap-3 px-4 lg:px-5 pt-4 lg:pt-5 min-h-[80px] pb-4 lg:pb-3">
           <button aria-label="Open navigation" aria-expanded={drawer} onClick={() => setDrawer(true)} className="lg:hidden w-10 h-10 -ml-2 flex items-center justify-center"><Icon name="menu" /></button>
-          <h1 className="text-page font-bold text-text m-0 truncate">{TITLES[path] ?? 'Backtesting Studio'}</h1>
-          <div className="flex-1" />
+          <div className="flex-1 min-w-0">
+            <h1 className="text-page font-bold text-text m-0 truncate">{TITLES[path] ?? 'Backtesting Studio'}</h1>
+            {DESCRIPTIONS[path] && <p className="m-0 mt-0.5 text-base13 text-muted">{DESCRIPTIONS[path]}</p>}
+          </div>
           <div id="header-slot" className="empty:hidden max-sm:order-last max-sm:w-full flex items-center gap-2 mt-[3px] lg:mt-[3px]" />
-          {path!=='/new' && <Button variant="primary" onClick={()=>router.push('/new/')}><span className="max-sm:hidden">New backtest</span><span className="sm:hidden">New</span></Button>}
+          {path!=='/new' && <Button variant={OWN_PRIMARY.includes(path)?'secondary':'primary'} onClick={()=>router.push('/new/')}><span className="max-sm:hidden">New backtest</span><span className="sm:hidden">New</span></Button>}
         </header>
         <div className="px-5 pb-2 text-chip text-muted">UI preview · Synthetic examples only. Changes are stored in this browser. Runs replay sample results.</div>
         <main className="flex-1 mx-0 lg:mx-5 lg:rounded-card bg-surface border border-line min-w-0">
