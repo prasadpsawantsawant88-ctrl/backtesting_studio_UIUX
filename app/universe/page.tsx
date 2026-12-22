@@ -61,17 +61,28 @@ function score(row:Row,key:Metric){
   return key==='max_drawdown_pct' ? -Math.abs(value) : value;
 }
 
+function validTradeMinimum(value:string) {
+  return value==='' || (/^[0-9]+$/.test(value) && Number.isSafeInteger(Number(value)));
+}
+
 function Results({run}:{run:Run}){
   const storage='scan.view.'+run.id;
   const initial={filters:defaults, selected:[] as string[]};
   const [view,setView]=useState<typeof initial>(()=>{
-    try{return JSON.parse(sessionStorage.getItem(storage)||'null')??initial}
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(storage)||'null')??initial;
+      if(!validTradeMinimum(saved.filters.n_trades)) saved.filters.n_trades='';
+      return saved;
+    }
     catch{return initial}
   });
   useEffect(()=>{try{sessionStorage.setItem(storage,JSON.stringify(view))}catch{}},[storage,view]);
   const {filters:q,selected}=view;
-  const setF=(key:keyof typeof defaults)=>(e:React.ChangeEvent<HTMLInputElement|HTMLSelectElement>)=>
-    setView({...view,filters:{...q,[key]:e.target.value}});
+  const setF=(key:keyof typeof defaults)=>(e:React.ChangeEvent<HTMLInputElement|HTMLSelectElement>)=>{
+    const value=e.target.value;
+    if(key==='n_trades'&&!validTradeMinimum(value))return;
+    setView({...view,filters:{...q,[key]:value}});
+  };
   const [data,setData]=useState<{rows:Row[],summary:Summary}|null>(null);
   const [error,setError]=useState(false);
   const [minTrades,setMinTrades]=useState(5);
@@ -91,10 +102,11 @@ function Results({run}:{run:Run}){
   function toggle(id:string){
     setView({...view,selected:ids.includes(id)?ids.filter(x=>x!==id):[...ids,id]});
   }
+  const activeMetrics=keys.filter(k=>k==='n_trades'?Number(q[k])>0:q[k]!=='');
   const rows=all.filter(r=>
     (r.company+' '+r.symbol).toLowerCase().includes(q.company.trim().toLowerCase()) &&
     (!q.strategy||q.strategy===r.strategy) &&
-    keys.every(k=>q[k]===''||score(r,k)>=(k==='max_drawdown_pct'?-Math.abs(+q[k]):+q[k]))
+    activeMetrics.every(k=>score(r,k)>=(k==='max_drawdown_pct'?-Math.abs(+q[k]):+q[k]))
   ).sort((a,b)=>score(b,q.sort)-score(a,q.sort)||a.symbol.localeCompare(b.symbol));
   const exportUrl='/api/universe/runs/'+run.id+'/export?ids='+rows.map(r=>r.backtest_id).join(',')+'&format=';
   const day=run.signalDay;
@@ -108,11 +120,14 @@ function Results({run}:{run:Run}){
       </Select></Field>
       <Field label="Sort by"><Select value={q.sort} onChange={setF('sort')}>{keys.map(k=><option key={k} value={k}>{k==='max_drawdown_pct'?'Smallest drawdown':'Highest '+metrics[k]}</option>)}</Select></Field>
     </div>
-    <details open={keys.some(k=>q[k]!=='')||undefined}>
-      <summary className="cursor-pointer font-semibold">Performance filters · {keys.filter(k=>q[k]!=='').length} active</summary>
+    <details open={activeMetrics.length>0||undefined}>
+      <summary className="cursor-pointer font-semibold">Performance filters · {activeMetrics.length} active</summary>
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2 mt-2">
-        {keys.map(k=><Field key={k} label={k==='max_drawdown_pct'?'Drawdown limit %':'Min '+metrics[k]}>
-          <Input type="number" step={k==='n_trades'?1:'any'} placeholder="Any" value={q[k]} onChange={setF(k)}/>
+        {keys.map(k=><Field key={k} label={k==='n_trades'?'Minimum trades':k==='max_drawdown_pct'?'Drawdown limit %':'Min '+metrics[k]}
+          helper={k==='n_trades'?'Show strategies with at least this many completed trades.':undefined}>
+          {k==='n_trades'
+            ? <Input aria-label="Minimum trades" inputMode="numeric" pattern="[0-9]*" placeholder="Any" value={q[k]} onChange={setF(k)}/>
+            : <Input type="number" step="any" placeholder="Any" value={q[k]} onChange={setF(k)}/>}
         </Field>)}
       </div>
     </details>

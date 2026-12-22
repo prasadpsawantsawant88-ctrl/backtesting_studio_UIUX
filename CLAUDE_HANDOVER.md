@@ -65,5 +65,9 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - app/universe/page.tsx: amber "Low sample" badge and tooltip beside trade counts 0-4; missing counts show no badge. No filtering or calculation changes.
 - Validation: type-check only; not checked in a browser.
 
+## Phase 4.3B Minimum trades
+- Updated the existing match filter in app/universe/page.tsx. Blank and zero disable it. Positive minimums exclude missing counts. Ranking rules are unchanged.
+- Type-check and production build passed. Local Chromium at 375 px light and 1366 px dark with synthetic matches covered blank, 0, 1, 5, 10, empty results, invalid input, company search, sort, Back to scan, reset and the low-sample badge. No missing counts in the fixture.
+
 ## Recommended Next Step
-Await the user's next brief (audit items 3-5 remain).
+Phase 4.4 — Compact results layout.
