@@ -30,7 +30,7 @@ export default function Dashboard() {
         </>}
         right={<>
           <Section title="Recent scans" right={<Link className="text-primary underline" href="/universe/">All scans</Link>} />
-          {!scans.length&&<p className="text-muted">No scans yet.</p>}
+          {!scans.length&&<p className="text-muted">No scans yet. <Link className="text-primary underline" href="/universe/">Run a Top 100 scan</Link> to find entry signals.</p>}
           {scans.slice(0,4).map(s=><Link key={s.id} href={'/universe/?run='+s.id} className="flex gap-2 flex-wrap py-2 border-b border-line text-primary"><span>{new Date(s.created_at).toLocaleString()}</span><span className="ml-auto">{s.counts.active_found} matches →</span></Link>)}
           <div className="flex gap-3 flex-wrap mt-4 text-primary underline"><Link href="/new/">New backtest</Link><Link href="/builder/">Strategy builder</Link><Link href="/library/">Strategy library</Link></div>
           {watch.length > 0 && <><h3 className="text-section font-semibold mt-6 mb-2">Watchlist</h3><div className="flex gap-2 flex-wrap">{watch.map(w => <Link key={w} className="text-primary underline" href="/new/#strategy" onClick={()=>{setAsset(null);setStrategy(s=>({...s,instrument:w}))}}>{w}</Link>)}</div></>}

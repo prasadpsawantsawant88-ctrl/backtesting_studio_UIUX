@@ -3,7 +3,7 @@ import {describe,ruleErrors,starter} from '@/lib/ruleSummary';
 import {supported,evaluate,barDate,latestBar} from '@/lib/signals';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { Banner, Button, Card, Field, Input, Section, Select, Skeleton, SyntheticRibbon } from '@/components/ui';
+import { Banner, Button, Card, Field, Input, Section, Select, Skeleton, SyntheticRibbon, Loading } from '@/components/ui';
 import { PriceChart } from '@/components/PriceChart';
 import { RuleBuilder } from '@/components/RuleBuilder';
 import { api } from '@/lib/api';
@@ -65,7 +65,7 @@ export default function Builder() {
     try { setPreview(await api('/api/strategies/preview', { method: 'POST', body: { strategy, data: { ...data, refresh: false } } })); }
     catch (e: any) { setPvError(e.message); setPreview(null); } finally { setPvLoading(false); }
   };
-  if (!ready || !strategy.entry_rules) return <p className="p-6 text-body">Loading…</p>;
+  if (!ready || !strategy.entry_rules) return <Loading label="Loading…" className="p-6 text-body" />;
   const tabs = GROUPS.filter(([k]) => long_short || !k.startsWith('short')).map(([id, label]) => ({ id, label }));
   const group = strategy[tab] ?? emptyGroup(tab.includes('exit') ? 'OR' : 'AND');
   const daily=supported(strategy)&&(strategy.timeframe??'1d')==='1d';
@@ -168,6 +168,7 @@ export default function Builder() {
             <Button variant="primary" disabled={!check?.valid} why="Fix the problems listed above first." onClick={save}>Save strategy</Button>
             <Link href={strategy.instrument?'/new/#review':'/new/#asset'} onClick={e=>{if(!check?.valid)e.preventDefault()}}><Button disabled={!check?.valid} why="Fix the problems listed above first.">Set up backtest</Button></Link>
             <Button variant="ghost" onClick={() => setShowJson(v => !v)} aria-pressed={showJson}>{showJson ? 'Hide JSON' : 'View JSON'}</Button>
+            {check&&!check.valid&&<p className="m-0 basis-full text-chip text-muted">Fix the problems listed above to save or set up a backtest.</p>}
           </div>
           {showJson && <pre className="font-mono text-code bg-canvas border border-line p-3 overflow-auto max-h-[420px]">{JSON.stringify(strategy, null, 2)}</pre>}
         </aside>

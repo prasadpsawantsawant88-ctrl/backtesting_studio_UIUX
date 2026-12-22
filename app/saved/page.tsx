@@ -15,7 +15,7 @@ export default function Saved() {
   const [batches,setBatches]=useState<any[]>([]);
   const load = () => Promise.all([api('/api/backtests'),api('/api/batches'),api('/api/universe/runs')]).then(([items,groups,history])=>{setScans(history);setRows(items);setBatches(groups)}).catch(e => { setRows([]); toast(e.message, 'error'); });
   useEffect(() => { load(); }, []);
-  const del = async (id: string) => { if (!confirm('Delete this saved backtest permanently?')) return; await api(`/api/backtests/${id}`, { method: 'DELETE' }); toast('Deleted.'); load(); };
+  const del = async (id: string) => { if (!confirm('Delete this saved backtest permanently?')) return; try { await api(`/api/backtests/${id}`, { method: 'DELETE' }); toast('Backtest deleted.'); load(); } catch (e: any) { toast(e.message, 'error'); } };
   const clear = async () => {
     if (!confirm(`Clear ALL ${rows?.length ?? 0} saved backtests and batch results permanently? Your saved strategies are kept.`)) return;
     try { const r = await api<{ deleted: number }>('/api/backtests', { method: 'DELETE' }); toast(`Cleared ${r.deleted} saved backtests.`); } catch (e: any) { toast(e.message, 'error'); }

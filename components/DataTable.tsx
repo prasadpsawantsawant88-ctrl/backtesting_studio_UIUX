@@ -31,7 +31,7 @@ export function DataTable<T extends Record<string, any>>({ cols, rows, caption, 
         <table className="data-table w-full text-base13 border-collapse"><caption className="sr-only">{caption}</caption>
           <thead><tr>{cols.map(th)}</tr></thead>
           <tbody>
-            {view.length === 0 && <tr><td colSpan={cols.length} className="px-3 py-8 text-center text-muted">{empty ?? 'No rows.'}</td></tr>}
+            {view.length === 0 && <tr><td colSpan={cols.length} className="px-3 py-8 text-center text-muted">{empty ?? 'Nothing to show yet.'}</td></tr>}
             {view.map((r, i) => (
               <tr key={rowKey ? rowKey(r, i) : i}>
                 {cols.map((c, j) => <td key={c.key} className={cx('px-3 border-b border-line whitespace-nowrap num bg-inherit', c.align === 'right' ? 'text-right' : 'text-left', j === 0 && 'max-sm:sticky max-sm:left-0 max-sm:bg-surface')} style={{ height: dense ? 32 : 36 }}>{c.render ? c.render(r) : (r[c.key] ?? 'n/a')}</td>)}

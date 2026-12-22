@@ -35,7 +35,7 @@ export function TrackButton({id,scan,canTrack=true}:{id:string;scan:string;canTr
       if(save){
         const list=await api('/api/strategies');
         if(!list.some((s:any)=>s.definition.sourceRun===id))await api('/api/strategies',{method:'POST',body:{...r.strategy,sourceRun:id,scanSnapshot}});
-        setSaved(true);toast('Saved in Strategies. No position recorded.');return;
+        setSaved(true);toast('Saved to the Strategy library. No position recorded.');return;
       }
       const duplicate=rows.find(h=>identity(h.strategy)===identity(r.strategy));
       if(duplicate){setExisting(duplicate.id);toast('Already tracked.');return}
@@ -95,7 +95,7 @@ function HoldingCard({item:h,day,available,portfolio}:{item:Watch;day:number;ava
   }
   function change(action:'review'|'remove'){
     if(action==='remove'&&!confirm('Stop tracking '+h.strategy.instrument+'?'))return;
-    try{update(h,action)}catch(e:any){toast(e.message,'error')}
+    try{update(h,action);if(action==='remove')toast('Stopped tracking '+h.strategy.instrument+'.')}catch(e:any){toast(e.message,'error')}
   }
   return <article id={'holding-'+h.id} className="border border-line rounded-card p-4 grid grid-cols-1 content-start gap-3 min-w-0 scroll-mt-4">
     <div className="flex flex-wrap justify-between gap-2">

@@ -68,7 +68,7 @@ export default function Compare() {
         <Input type="search" aria-label="Search runs" placeholder="Search by strategy or symbol" value={search} onChange={e=>setSearch(e.target.value)}/>
         <div>{sel.length} of 6 selected</div>
         <div className="flex flex-wrap gap-2 max-h-52 overflow-y-auto">{[...visible].sort((a,b)=>Number(sel.includes(b.id))-Number(sel.includes(a.id))).map(l => <Chip key={l.id} active={sel.includes(l.id)} onClick={() => toggle(l.id)}>{l.name} · {l.instrument} · {dateOnly(l.created_at)}</Chip>)}</div>
-        <div><Button variant="primary" disabled={sel.length < 2} why="Select at least two backtests." onClick={()=>go(sel)}>Compare</Button></div></>}
+        <div><Button variant="primary" disabled={sel.length < 2} why="Select at least two backtests." onClick={()=>go(sel)}>Compare</Button>{sel.length<2&&<p className="m-0 mt-1 text-chip text-muted">Select at least two backtests.</p>}</div></>}
       {table && <>
         <div><Button disabled={saved.some(group=>group.join()===sel.join())} onClick={()=>saveGroups([sel,...saved])}>{saved.some(group=>group.join()===sel.join())?'Comparison saved':'Save comparison'}</Button></div>
         <DataTable caption="Comparison of saved backtests (unranked)" rows={table.rows} pageSizes={[25, 50]} rowKey={(r: any, i) => r.id + r.window + i}

@@ -229,6 +229,7 @@ export default function Wizard() {
     {multi&&picked.length>0&&<details open={step===4}><summary className="cursor-pointer">Selected strategies ({picked.length})</summary><ul className="max-h-44 overflow-auto">{selectedNames.map((name,i)=><li key={picked[i]} className="py-1 text-base13">{name||'Unavailable'}</li>)}</ul></details>}
     {problem&&<p role="status" className="text-base13 text-warn">{problem}</p>}
   </div>;
+  const runBlock = !instrumentKnown ? 'Choose an asset first.' : !validRange ? 'Fix the dates first.' : problem ? problem : !(strategy.initial_capital>0) ? 'Enter starting capital above zero.' : multi && !picked.length ? 'Select at least one strategy.' : !confirmed ? 'Tick the confirmation to continue.' : '';
   return <Card><div className="p-4 lg:p-6 grid grid-cols-1 gap-5">
     <Modes mode={multi?'multiple':'single'} disabled={running} choose={multiple=>{setShowRules(multiple);setMulti(multiple);move(1)}}/>
     {step!==4?<div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_285px] xl:grid-cols-[minmax(0,1fr)_330px] items-start">
@@ -325,7 +326,7 @@ export default function Wizard() {
           {runError && <Banner kind="error" title="The backtest did not finish">{runError}</Banner>}
           {job && running && <div role="status" aria-live="polite" className="grid gap-2"><ProgressBar value={job.progress} /><div className="flex items-center gap-3 text-base13 text-body"><span>{job.message}</span><span className="text-muted num">{elapsed}s</span><span className="flex-1" />
             <Button variant="danger" disabled={!job.id} onClick={() => api(multi ? `/api/batches/${job.id}/cancel` : `/api/backtests/${job.id}/cancel`, { method: 'POST' })}>Cancel</Button></div></div>}
-          <div><Button variant="primary" form disabled={!!problem||!confirmed || !(strategy.initial_capital>0) || running || !instrumentKnown || !validRange || (multi && picked.length === 0)} why={!instrumentKnown ? 'Choose an asset first.' : !validRange ? 'Fix the dates first.' : 'Tick the confirmation to continue.'} onClick={run}>{running ? 'Running…' : multi ? `Run ${picked.length} backtests` : 'Run backtest'}</Button></div>
+          <div><Button variant="primary" form disabled={!!problem||!confirmed || !(strategy.initial_capital>0) || running || !instrumentKnown || !validRange || (multi && picked.length === 0)} why={runBlock} onClick={run}>{running ? 'Running…' : multi ? `Run ${picked.length} backtests` : 'Run backtest'}</Button>{runBlock&&!running&&<p className="m-0 mt-1 text-chip text-muted">{runBlock}</p>}</div>
     </section>}
   </div></Card>;
 }

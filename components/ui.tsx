@@ -151,6 +151,8 @@ export function Select({ className, children, ...p }: React.SelectHTMLAttributes
 export function Empty({ icon, text, action }: { icon: Parameters<typeof Icon>[0]['name']; text: string; action?: ReactNode }) {
   return <div className="flex flex-col items-center gap-3 py-16 text-center"><Icon name={icon} size={28} className="text-icon" /><p className="text-body">{text}</p>{action}</div>;
 }
+export const Loading = ({ label = 'Loading…', className = 'p-6' }: { label?: string; className?: string }) =>
+  <div role="status" className={cx('grid gap-2 text-muted', className)}><span>{label}</span><Skeleton h={8} w={160} /></div>;
 export const Skeleton = ({ h = 20, w = '100%' }: { h?: number; w?: number | string }) => <div className="skeleton" style={{ height: h, width: w }} />;
 
 export function ProgressBar({ value }: { value: number }) {

@@ -27,7 +27,7 @@ function Inner() {
     })();
     return ()=>{current=false};
   }, [id]);
-  if (err === 'empty') return <Empty icon="chart" text="No results yet. Run a backtest to see results here." action={<Link className="text-primary underline" href="/new/">New backtest</Link>} />;
+  if (err === 'empty') return <Empty icon="results" text="No results yet. Run a backtest to see results here." action={<Link className="text-primary underline" href="/new/">New backtest</Link>} />;
   if (err) return <Banner kind="error" title="Could not load results">{err} <Link className="underline" href="/saved/">Return to run history</Link></Banner>;
   if (!res) return <div className="grid grid-cols-1 gap-3"><Skeleton h={49} /><Skeleton h={320} /></div>;
   return <div className="grid grid-cols-1 gap-3">

@@ -6,7 +6,7 @@ import {Modes} from '@/components/Modes';
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Banner, Button, Field, Input, Select, StatusBadge } from '@/components/ui';
+import { Banner, Button, Field, Input, Select, StatusBadge, Loading } from '@/components/ui';
 import { DataTable } from '@/components/DataTable';
 import { api } from '@/lib/api';
 import { useApp } from '@/lib/state';
@@ -84,7 +84,7 @@ function Results({run}:{run:Run}){
     return ()=>{current=false};
   },[run.id,run.status,live,minTrades]);
   if(error)return <Banner kind="error">Unable to load matches. Refresh to retry.</Banner>;
-  if(!data)return <p>Loading matches…</p>;
+  if(!data)return <Loading label="Loading matches…" className="" />;
   const s=data.summary;
   const all=data.rows.filter(r=>r.backtest_id&&r.status==='done');
   const ids=selected.filter(id=>all.some(r=>r.backtest_id===id));
@@ -177,7 +177,7 @@ function Dashboard({ id }: { id: string }) {
   useEffect(() => { if (!active) return; const t = setInterval(load, 2000); return () => clearInterval(t); }, [active, load]);
   const act = async (path: string, ok: string) => { try { await api(path, { method: 'POST' }); toast(ok); load(); } catch (e: any) { toast(e.message, 'error'); } };
   if (err) return <Banner kind="error" title="Could not load the run">{err}</Banner>;
-  if (!run) return <p className="text-muted">Loading…</p>;
+  if (!run) return <Loading label="Loading…" className="text-muted" />;
   const c = run.counts; const pct = c.companies_total ? Math.round(100 * c.companies_done / c.companies_total) : 0;
   const cur = run.current;
   return (
@@ -307,4 +307,4 @@ function Inner() {
   const id = useSearchParams().get('run');
   return id ? <div className="grid gap-3"><Link className="text-primary underline" href="/universe/">← Edit settings or open a previous scan</Link><Dashboard id={id} /></div> : <Setup />;
 }
-export default function Page() { return <Suspense fallback={<p className="text-muted p-4">Loading…</p>}><Inner /></Suspense>; }
+export default function Page() { return <Suspense fallback={<Loading label="Loading…" className="text-muted p-4" />}><Inner /></Suspense>; }

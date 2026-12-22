@@ -6,7 +6,7 @@ import {describe} from '@/lib/ruleSummary';
 import {LibraryTrack} from '@/components/Tracker';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Banner, Button, Card, Chip, Input, Select, Section } from '@/components/ui';
+import { Banner, Button, Card, Chip, Input, Select, Section, Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useApp } from '@/lib/state';
 import type { Preset, Strategy } from '@/lib/types';
@@ -130,6 +130,7 @@ function SavedList({saved,open}:{saved:Saved[];open:(id:number,action?:string)=>
       {!!selected.length&&<>
         {selected.map(x=><button key={x.id} className="text-primary" onClick={()=>toggle(x.id)} aria-label={'Remove '+x.name+' v'+x.version}>{x.definition.instrument||x.name} v{x.version} ×</button>)}
         <Button variant="primary" disabled={selected.length<2} onClick={()=>change({compare:!view.compare})}>{view.compare?'Close comparison':'Compare selected'}</Button>
+        {selected.length<2&&<span className="text-chip text-muted">Select at least two to compare.</span>}
         <button className="underline" onClick={()=>change({selected:[],compare:false})}>Clear selection</button>
       </>}
     </div>
@@ -210,7 +211,7 @@ export default function Library() {
   const use = async (id: string,run=false) => { try { await loadPreset(id, vals[id]); router.push(run?'/new/#capital':'/builder/'); } catch (e: any) { toast(e.message, 'error'); } };
   const useSaved = async (sid: number, action='edit') => { try { const r = await api(`/api/strategies/${sid}`); setAsset(null);setStrategy(action==='copy'?{...r.definition,name:r.name+' copy',preset:null}:r.definition); router.push(action==='run'?(r.definition.instrument?'/new/#review':'/new/#asset'):'/builder/'); } catch (e: any) { toast(e.message, 'error'); } };
   if(error)return <Banner kind="error">Unable to load saved strategies. Refresh to retry.</Banner>;
-  if (!ready||!saved) return <p>Loading strategies…</p>;
+  if (!ready||!saved) return <Loading label="Loading strategies…" className="" />;
   return (
     <Card><div className="p-4 lg:p-6 grid grid-cols-1 gap-4 [overflow-wrap:anywhere]">
       <div className="flex flex-wrap gap-3 items-center">

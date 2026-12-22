@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Icon, Logo, type IconName } from './Icons';
-import { Banner, Button, Toasts, cx } from './ui';
+import { Banner, Button, Toasts, cx, Loading } from './ui';
 import { useApp } from '@/lib/state';
 
 const GROUPS: { title:string; items:[string,string,IconName][] }[] = [
@@ -113,7 +113,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="px-5 pb-2 text-chip text-muted">UI preview · Synthetic examples only. Changes are stored in this browser. Runs replay sample results.</div>
         <main className="flex-1 mx-0 lg:mx-5 lg:rounded-card bg-surface border border-line min-w-0">
           {bootError ? <div className="p-6"><Banner kind="error" title="Preview data unavailable">{bootError}. Reload the page and check that browser storage is enabled.</Banner></div>
-            : !ready ? <div className="p-6 text-muted">Loading…</div> : children}
+            : !ready ? <Loading label="Loading…" className="p-6 text-muted" /> : children}
         </main>
         <div className="h-5" />
       </div>
