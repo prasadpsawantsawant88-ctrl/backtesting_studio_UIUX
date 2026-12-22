@@ -88,6 +88,8 @@ select.studio-field {
   background-position:calc(100% - 17px) center,calc(100% - 12px) center;
   background-size:5px 5px;background-repeat:no-repeat;
 }
+.data-table thead th {background:color-mix(in srgb,var(--line) 65%,var(--surface));color:var(--text)}
+.data-table tbody tr:hover > * {background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
 .signal-badge {
   display:inline-flex;align-items:center;gap:4px;padding:4px 12px;
   font-size:13px;font-weight:600;line-height:20px;vertical-align:middle;

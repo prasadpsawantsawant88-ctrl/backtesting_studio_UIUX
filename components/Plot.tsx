@@ -69,9 +69,9 @@ export function ChartFrame({ children, columns, rows, caption }: { children: Rea
       <div className="flex justify-end -mb-1"><Button variant="ghost" className="!h-6 !px-2 text-chip" aria-pressed={table} onClick={() => setTable(v => !v)}>{table ? 'View chart' : 'View as table'}</Button></div>
       {table ? (
         <div className="max-h-[321px] overflow-auto border border-line">
-          <table className="w-full text-base13"><caption className="sr-only">{caption}</caption>
-            <thead className="sticky top-0 bg-surface"><tr>{columns.map(c => <th key={c} scope="col" className="text-left font-semibold px-2 py-1 border-b border-line">{c}</th>)}</tr></thead>
-            <tbody>{rows.slice(0, 2000).map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className="px-2 py-1 border-b border-line num">{c}</td>)}</tr>)}</tbody></table>
+          <table className="data-table w-full text-base13"><caption className="sr-only">{caption}</caption>
+            <thead className="sticky top-0 bg-surface"><tr>{columns.map((c, j) => <th key={c} scope="col" className={(j ? 'text-right' : 'text-left') + ' font-semibold px-2 py-1 border-b border-line'}>{c}</th>)}</tr></thead>
+            <tbody>{rows.slice(0, 2000).map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={(j ? 'text-right ' : '') + 'px-2 py-1 border-b border-line num'}>{c}</td>)}</tr>)}</tbody></table>
         </div>
       ) : children}
     </div>

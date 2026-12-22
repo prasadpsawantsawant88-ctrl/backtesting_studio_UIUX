@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Input, Button, Card, Chip, Empty, Skeleton } from '@/components/ui';
+import { Input, Button, Card, Chip, Empty, Skeleton, StatusBadge } from '@/components/ui';
 import { DataTable } from '@/components/DataTable';
 import { api } from '@/lib/api';
 import { useApp } from '@/lib/state';
@@ -41,7 +41,7 @@ export default function Saved() {
       {rows.length === 0 ? <Empty icon="saved" text="Nothing saved yet. Every completed backtest appears here." action={<Link href="/new/"><Button variant="primary">New backtest</Button></Link>} /> :
         <DataTable caption="Saved backtests" rows={visible} initialSort={{ key: 'created_at', desc: true }} rowKey={r => r.id}
           cols={[{key:'select',label:'Compare',render:r=><input aria-label={'Select '+r.name+' '+r.instrument} type="checkbox" checked={ids.includes(r.id)} disabled={r.status!=='done'||(ids.length===6&&!ids.includes(r.id))} onChange={()=>setSelected(ids.includes(r.id)?ids.filter(id=>id!==r.id):[...ids,r.id])}/>},{ key: 'name', label: 'Strategy' }, { key: 'instrument', label: 'Instrument' }, { key: 'created_at', label: 'Created', render: r => dateOnly(r.created_at) },
-            { key: 'status', label: 'Status', render: r => <Chip>{r.status}</Chip> },
+            { key: 'status', label: 'Status', render: r => <StatusBadge tone={r.status==='done'?'good':r.status==='failed'?'bad':'muted'}>{r.status[0].toUpperCase()+r.status.slice(1)}</StatusBadge> },
             { key: 'id', label: '', render: r => <span className="flex gap-2">{r.status === 'done' && <Link className="text-primary underline" href={`/results/?id=${r.id}`}>Open</Link>}<button className="text-loss underline" onClick={() => del(r.id)}>Delete</button></span> }]} />}
     </div></Card>
   );

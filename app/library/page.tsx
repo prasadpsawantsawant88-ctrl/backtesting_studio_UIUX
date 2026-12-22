@@ -136,7 +136,7 @@ function SavedList({saved,open}:{saved:Saved[];open:(id:number,action?:string)=>
     {view.compare&&selected.length>=2&&<section className="grid grid-cols-1 gap-3 p-3 bg-canvas border border-line">
       <h3 className="font-semibold">Strategy comparison</h3>
       <div className="overflow-x-auto" tabIndex={0}>
-        <table className="w-full text-base13 text-left">
+        <table className="data-table w-full text-base13 text-left">
           <thead><tr><th className="p-2">Setting</th>{selected.map(x=><th className="min-w-[155px] p-2" key={x.id}>{x.name} · v{x.version}</th>)}</tr></thead>
           <tbody>{['Symbol','Bar size','Direction','Entry','Exit','Short entry','Short exit','Sizing','Risk limits','Tracking','Sample results'].map(label=>{
             const cells=selected.map(x=>{

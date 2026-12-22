@@ -4,7 +4,7 @@ import {useRouter} from 'next/navigation';
 import Link from 'next/link';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Banner, Button, Card, Chip, Section, Select, Skeleton, SyntheticRibbon } from '@/components/ui';
+import { Banner, Button, Card, Chip, Section, Select, Skeleton, SyntheticRibbon, StatusBadge } from '@/components/ui';
 import { DataTable } from '@/components/DataTable';
 import { api } from '@/lib/api';
 import { rate, ratio, ret, signClass } from '@/lib/format';
@@ -109,7 +109,7 @@ function Inner() {
           cols={[
             { key: 'name', label: 'Strategy', render: r => r.id && r.status === 'done' ? <Link className="text-primary underline" href={`/results/?id=${r.id}&batch=${id}`}>{r.name}</Link> : <span title={r.error ?? ''}>{r.name}</span> },
             { key: 'section', label: 'Type', render: r => <span className="text-muted">{r.section}</span> },
-            { key: 'status', label: 'Status', render: r => r.status === 'done' ? (r.n_trades === 0 ? <Chip>no trades</Chip> : <span className="text-muted">done</span>) : <span className={r.status === 'failed' ? 'text-loss' : 'text-muted'} title={r.error ?? ''}>{r.status}{r.error ? `: ${r.error.slice(0, 60)}` : ''}</span> },
+            { key: 'status', label: 'Status', render: r => r.status === 'done' ? (r.n_trades === 0 ? <StatusBadge tone="warn">No trades</StatusBadge> : <StatusBadge tone="good">Done</StatusBadge>) : <StatusBadge tone={r.status === 'failed' ? 'bad' : 'muted'} title={r.error ?? ''}>{r.status[0].toUpperCase() + r.status.slice(1)}{r.error ? `: ${r.error.slice(0, 60)}` : ''}</StatusBadge> },
             { key: 'total_return_pct', label: 'Return', align: 'right', render: r => <span className={signClass(r.total_return_pct)}>{ret(r.total_return_pct)}</span> },
             { key: 'cagr_pct', label: 'CAGR', align: 'right', render: r => rate(r.cagr_pct) },
             { key: 'sharpe', label: 'Sharpe', align: 'right', render: r => ratio(r.sharpe) },

@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { Chip, Section, Button } from '../ui';
+import { Chip, Section, Button, StatusBadge } from '../ui';
 import { DataTable, type Col } from '../DataTable';
 import { downloadUrl } from '@/lib/api';
 import { duration, inr, inrSigned, intFmt, ret, signClass } from '@/lib/format';
@@ -33,7 +33,7 @@ export function TradesTab({ result, run }: { result: Result; run: Run }) {
     { key: 'ExitSignal', label: 'Exit type', render: t => EXIT_LABELS[t.ExitSignal] ?? t.ExitSignal },
     { key: 'ExitWhy', label: 'Why exited', render: t => <span title={t.ExitWhy} className="inline-block max-w-[360px] truncate align-middle">{t.ExitWhy || 'n/a'}</span> },
     { key: 'SL', label: 'Stop-loss', align: 'right', render: t => px(t.SL) }, { key: 'TP', label: 'Take-profit', align: 'right', render: t => px(t.TP) },
-    { key: 'Status', label: 'Status', render: t => (isOpen(t) ? <span className="inline-flex h-[22px] items-center px-2 rounded-pill border border-yellow text-warn text-chip">Open</span> : 'Closed') },
+    { key: 'Status', label: 'Status', render: t => (isOpen(t) ? <StatusBadge tone="warn">Open</StatusBadge> : <StatusBadge>Closed</StatusBadge>) },
   ];
   return (
     <div className="px-4 lg:pl-[50px] lg:pr-[22px] py-6">

@@ -6,7 +6,7 @@ import {Modes} from '@/components/Modes';
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Banner, Button, Field, Input, Select } from '@/components/ui';
+import { Banner, Button, Field, Input, Select, StatusBadge } from '@/components/ui';
 import { DataTable } from '@/components/DataTable';
 import { api } from '@/lib/api';
 import { useApp } from '@/lib/state';
@@ -208,7 +208,7 @@ function Dashboard({ id }: { id: string }) {
           <details><summary className="cursor-pointer font-semibold">Companies ({c.companies_total})</summary>
             <DataTable<RunCompany & Record<string, any>> caption="Company progress" rows={run.companies as any} rowKey={r => r.symbol} pageSizes={[25, 50, 100]} initialSort={{ key: 'rank' }}
               cols={[{ key: 'rank', label: '#', align: 'right' }, { key: 'name', label: 'Company', render: r => <span title={r.symbol}>{r.name}</span> },
-                { key: 'status', label: 'Status', render: r => <span className={tone(r.status)} title={r.error ?? ''}>{STATUS[r.status] ?? r.status}{r.error ? `: ${r.error.slice(0, 60)}` : ''}</span> },
+                { key: 'status', label: 'Status', render: r => <StatusBadge tone={r.status === 'done' ? 'good' : r.status === 'failed' ? 'bad' : 'muted'} title={r.error ?? ''}>{STATUS[r.status] ?? r.status}{r.error ? `: ${r.error.slice(0, 60)}` : ''}</StatusBadge> },
                 { key: 'checked', label: 'Checked', align: 'right', render: r => r.scan?.checked ?? '' }, { key: 'active', label: 'Active', align: 'right', render: r => r.scan?.active ?? '' },
                 { key: 'done', label: 'Backtested', align: 'right', render: r => r.strategies.filter((s: RunStrategy) => s.status === 'done').length }, { key: 'failed', label: 'Failed', align: 'right', render: r => r.strategies.filter((s: RunStrategy) => s.status === 'failed').length }]} /></details>
         </div>

@@ -19,10 +19,10 @@ export function StatsTab({ result, run }: { result: Result; run: Run }) {
     <div className="px-4 lg:pl-[50px] lg:pr-[22px] py-6">
       <Section title="Full native statistics" />
       <p className="text-body mb-3">Every field returned by backtesting.py {result.engine['backtesting.py']}, with its original label. Native labels show a dollar sign for money; values here are in {result.strategy.currency}.</p>
-      <div className="border border-line overflow-auto"><table className="w-full text-[13px]"><caption className="sr-only">Native backtesting.py statistics</caption>
+      <div className="border border-line overflow-auto"><table className="data-table w-full text-[13px]"><caption className="sr-only">Native backtesting.py statistics</caption>
         <thead><tr><th scope="col" className="text-left px-3 h-9 border-b border-line font-semibold">Metric</th><th scope="col" className="text-right px-3 h-9 border-b border-line font-semibold">Value</th></tr></thead>
         <tbody>{Object.entries(ns).map(([k, v]) => (
-          <tr key={k} className="hover:bg-canvas"><th scope="row" className="text-left font-normal px-3 h-9 border-b border-line whitespace-nowrap">{k}{GLOSSARY[k] && <Help text={GLOSSARY[k]} />}</th>
+          <tr key={k}><th scope="row" className="text-left font-normal px-3 h-9 border-b border-line whitespace-nowrap">{k}{GLOSSARY[k] && <Help text={GLOSSARY[k]} />}</th>
             <td className="text-right px-3 h-9 border-b border-line num whitespace-nowrap">{v == null ? <Unavailable reason={naReason(k, nTr)} /> : nativeValue(k, v)}</td></tr>))}</tbody></table></div>
       <h3 className="text-section font-semibold text-text mt-8 mb-1">Additional analytics</h3>
       <p className="text-body mb-3">Added by this application. These are not part of the backtesting.py statistics object.</p>

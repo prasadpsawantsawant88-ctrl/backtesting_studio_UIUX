@@ -70,6 +70,12 @@ export function useHashTab(tabs: string[], fallback: string): [string, (t: strin
   return [tab, (t: string) => { if(t===tab)return; setTab(t); window.history.pushState(null, '', `#${t}`); }];
 }
 
+/** Noninteractive status label used in tables. */
+export function StatusBadge({ tone = 'muted', title, children }: { tone?: 'good' | 'bad' | 'warn' | 'muted'; title?: string; children: ReactNode }) {
+  const color = { good: 'text-gain', bad: 'text-loss', warn: 'text-warn', muted: 'text-muted' }[tone];
+  return <span title={title} className={cx('inline-flex items-center px-2 rounded-full border border-current text-chip font-semibold leading-5', color)}>{children}</span>;
+}
+
 export function Chip({ children, active, onClick, className }: { children: ReactNode; active?: boolean; onClick?: () => void; className?: string }) {
   const cls = cx('inline-flex items-center min-h-6 px-3 rounded-full border text-chip transition-colors duration-150', active ? 'bg-nav-active border-primary text-navy font-semibold' : 'bg-surface border-line text-body', onClick && 'hover:border-tab-line cursor-pointer py-1 max-lg:min-h-10', className);
   return onClick ? <button type="button" aria-pressed={!!active} onClick={onClick} className={cls}>{children}</button> : <span className={cls}>{children}</span>;
