@@ -77,5 +77,9 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Each match shows the simulated entry date separately from the historical sample period and metrics. Expanded details label the matched rule and additional sample metrics. Undated archived results have no entry claim.
 - Production build passed. Local Chromium at 375 and 1366 px in light and dark checked dates, filters, comparison selection, sorting and result navigation. Desktop also covered saving, tracking and a simulated archive without a signal date.
 
+## Phase 4.6 Dashboard tracking and library saving
+- components/Tracker.tsx and app/universe/page.tsx distinguish primary Track on dashboard from Save to library. Each action explains its effect and becomes a destination link after success. The shared controls also appear on backtest results.
+- Production build passed. Local Chromium checked scan actions at 375 and 1366 px in light and dark. Desktop checks confirmed saving alone leaves the dashboard empty, tracking works independently, destination links work, and no purchase appears in Portfolio.
+
 ## Recommended Next Step
-Phase 4.6 — Clarify saving to the library and tracking on the dashboard.
+Phase 4.7 — Clarify scan progress and completion feedback.

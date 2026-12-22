@@ -13,9 +13,9 @@ export function LibraryTrack({strategy,id}:{strategy:Strategy;id:string}){
   const {toast}=useApp();
   const {rows}=useBook();
   const found=rows.find(r=>identity(r.strategy)===identity(strategy));
-  if(found)return <Link className="text-primary underline" href={'/#holding-'+found.id}>Tracked</Link>;
+  if(found)return <Link className="text-primary underline" href={'/#holding-'+found.id}>View on dashboard</Link>;
   if(!strategy.instrument||!supported(strategy)||strategy.timeframe!=='1d')return null;
-  return <Button onClick={()=>{try{track({id:strategy.sourceRun||'library-'+id,strategy,since:latestBar(),...strategy.scanSnapshot});toast('Added to tracked opportunities.')}catch(e:any){toast(e.message,'error')}}}>Track strategy</Button>
+  return <Button variant="primary" onClick={()=>{try{track({id:strategy.sourceRun||'library-'+id,strategy,since:latestBar(),...strategy.scanSnapshot});toast('Tracking on dashboard. No purchase recorded.')}catch(e:any){toast(e.message,'error')}}}>Track on dashboard</Button>
 }
 
 export function TrackButton({id,scan,canTrack=true}:{id:string;scan:string;canTrack?:boolean}){
@@ -44,9 +44,22 @@ export function TrackButton({id,scan,canTrack=true}:{id:string;scan:string;canTr
     }catch(e:any){toast(e.message,'error')}finally{setBusy(false)}
   }
   const item=rows.find(r=>r.id===id||r.id===existing);
-  return <div className="flex flex-wrap items-center gap-2 py-1">
-    {saved?<Link className="text-primary underline" href="/library/">Saved in library</Link>:<Button disabled={busy} onClick={()=>act(true)}>Save strategy</Button>}
-    {!canTrack?null:item?<Link className="text-primary underline" href={'/#holding-'+item.id}>View on dashboard</Link>:<Button disabled={busy} onClick={()=>act(false)}>Track strategy</Button>}
+  return <div className="grid gap-2 py-1 text-body text-base13">
+    <div className="grid gap-3 sm:grid-flow-col sm:auto-cols-fr">
+      {canTrack&&<div className="grid content-start gap-1">
+        {item
+          ? <Link className="flex items-center justify-center min-h-11 text-primary underline font-semibold" href={'/#holding-'+item.id}>View on dashboard</Link>
+          : <Button variant="primary" disabled={busy} onClick={()=>act(false)}>Track on dashboard</Button>}
+        <p className="text-muted">{item?'Tracking daily signals and indicators.':'Follow daily signals and indicator values.'}</p>
+      </div>}
+      <div className="grid content-start gap-1">
+        {saved
+          ? <Link className="flex items-center justify-center min-h-11 text-primary underline font-semibold" href="/library/">View in library</Link>
+          : <Button disabled={busy} onClick={()=>act(true)}>Save to library</Button>}
+        <p className="text-muted">{saved?'Saved for reuse.':'Keep the strategy for future backtests.'}</p>
+      </div>
+    </div>
+    <p className="text-chip text-muted">{canTrack?'Saving and tracking are separate. Neither records a purchase.':'Dashboard tracking is available for supported daily strategies only.'}</p>
   </div>
 }
 

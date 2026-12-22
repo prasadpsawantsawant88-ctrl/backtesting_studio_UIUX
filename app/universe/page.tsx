@@ -112,7 +112,7 @@ function Results({run}:{run:Run}){
   const exportUrl='/api/universe/runs/'+run.id+'/export?ids='+rows.map(r=>r.backtest_id).join(',')+'&format=';
   const day=run.signalDay;
   return <Section title={day!=null?'Simulated entry matches · '+barDate(day):'Archived sample results'}>
-    <p className="text-base13">{day!=null?'Open Details & actions to save a rule or track it on the dashboard. Neither records a purchase.':'Run a new scan to enable tracking.'} <Link className="text-primary underline" href="/">Tracked strategies</Link></p>
+    <p className="text-base13">{day!=null?'Open Details & actions to track a match on the dashboard or save it to the library.':'Run a new scan to enable tracking.'} <Link className="text-primary underline" href="/">Tracked strategies</Link></p>
     <p className="rounded-btn border-l-2 border-primary bg-canvas px-3 py-2 text-base13"><strong>Sample backtests</strong> replay historical examples. Different companies can show identical results. These figures do not measure the outcome of a signal.</p>
     <div className="grid gap-3 sm:grid-cols-3">
       <Field label="Company or symbol"><Input placeholder="Search matches" value={q.company} onChange={setF('company')}/></Field>
