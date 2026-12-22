@@ -218,9 +218,31 @@ function Dashboard({ id }: { id: string }) {
   );
 }
 
+type ScanSummary = { id: string; created_at: string; status: string; n_companies: number; counts: Counts | null };
+
+// Runs arrive newest first.
+function LatestScan({ runs }: { runs: ScanSummary[] }) {
+  const last = runs.find(r => r.status === 'done');
+  const pending = (last ? runs.slice(0, runs.indexOf(last)) : runs).find(r => r.status === 'running' || r.status === 'queued');
+  const when = (r: ScanSummary) => new Date(r.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+  const c = last?.counts;
+  const matches = c?.active_found;
+  return <section aria-label="Latest scan" className="rounded-card border border-line p-4 grid gap-2 text-base13">
+    <h2 className="text-section font-semibold">Latest scan</h2>
+    {pending && <p role="status" className="text-warn">Newer scan {pending.status === 'queued' ? 'waiting' : 'in progress'}{pending.counts ? ` · ${pending.counts.companies_done}/${pending.counts.companies_total} companies` : ''} · <Link className="underline" href={`/universe/?run=${pending.id}`}>View progress</Link></p>}
+    {last ? <div className="flex flex-wrap items-center gap-3 justify-between">
+      <div className="grid gap-1">
+        <p className="flex flex-wrap items-center gap-2"><StatusBadge tone="good">Completed</StatusBadge><span>{when(last)}</span></p>
+        {c && <p className="text-muted num">{c.companies_done}/{c.companies_total} companies · {c.backtests_ok} backtests{matches != null && <> · <strong className="text-text">{matches === 0 ? 'No matching strategies' : `${matches} matching ${matches === 1 ? 'strategy' : 'strategies'}`}</strong></>}</p>}
+      </div>
+      <Link href={`/universe/?run=${last.id}`} className="max-sm:w-full"><Button variant="primary" className="w-full">{matches === 0 ? 'Inspect scan' : 'View matches'}</Button></Link>
+    </div> : <p className="text-muted">{pending ? 'No completed scan yet. Matches appear here when it finishes.' : 'No scans yet. Check the settings below, then start your first Top 100 scan.'}</p>}
+  </section>;
+}
+
 function Setup() {
   const { strategy, data, evaluation, toast } = useApp(); const router = useRouter();
-  const [top, setTop] = useState<Top100 | null>(null); const [runs, setRuns] = useState<{ id: string; created_at: string; status: string; n_companies: number; counts: Counts | null }[]>([]);
+  const [top, setTop] = useState<Top100 | null>(null); const [runs, setRuns] = useState<ScanSummary[]>([]); const [runsLoaded, setRunsLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [f1, setF1] = useState({ start: data.start, capital: strategy.initial_capital ?? 100000, commission: +((strategy.costs?.commission_rate ?? 0.001) * 100).toFixed(4), slippage: +((strategy.costs?.slippage_rate ?? 0.0005) * 100).toFixed(4),
     benchmark: strategy.benchmark ?? '^NSEI', timeframe: ['1d', '1wk', '1mo'].includes(strategy.timeframe ?? '1d') ? (strategy.timeframe ?? '1d') : '1d', split: evaluation.mode === 'split', presets: true, saved: true, today: false, maxActive: 0, maxCompanies: 100 });
@@ -236,7 +258,10 @@ function Setup() {
     f1.capital<=0?'Enter positive starting capital.':f1.commission<0||f1.slippage<0||f1.maxActive<0||!Number.isInteger(f1.maxActive)?'Review advanced settings.':
     !f1.presets&&!f1.saved?'Choose at least one strategy source.':'';
   const loadTop = useCallback(() => api<Top100>('/api/universe/top100').then(setTop).catch(() => setTop(null)), []);
-  useEffect(() => { loadTop(); api<any[]>('/api/universe/runs').then(setRuns).catch(() => {}); }, [loadTop]);
+  const loadRuns = useCallback(() => api<ScanSummary[]>('/api/universe/runs').then(r => { setRuns(r); setRunsLoaded(true); }).catch(() => {}), []);
+  useEffect(() => { loadTop(); loadRuns(); }, [loadTop, loadRuns]);
+  const scanning = runs.some(r => r.status === 'running' || r.status === 'queued');
+  useEffect(() => { if (!scanning) return; const t = setInterval(loadRuns, 1000); return () => clearInterval(t); }, [scanning, loadRuns]);
   const refreshing = top?.refresh?.state === 'running';
   useEffect(() => { if (!refreshing) return; const t = setInterval(loadTop, 2500); return () => clearInterval(t); }, [refreshing, loadTop]);
   const start = async () => {
@@ -254,6 +279,7 @@ function Setup() {
   const tick = (k: 'split' | 'presets' | 'saved' | 'today') => (e: React.ChangeEvent<HTMLInputElement>) => setF1(x => ({ ...x, [k]: e.target.checked }));
   return (
     <div className="grid gap-4 grid-cols-[minmax(0,1fr)]">
+      {runsLoaded && <LatestScan runs={runs} />}
       <Modes mode="scan" disabled={busy}/>
       <Banner kind="info" title="Daily signal preview">Only companies matching an entry rule on the latest simulated weekday appear in the results. Track a match to follow it on your dashboard. Saving only adds it to the strategy library. Returns and risk metrics are sample backtests. No live prices or trades.</Banner>
       <Section title="Company universe">

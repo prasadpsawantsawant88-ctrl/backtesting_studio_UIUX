@@ -47,5 +47,19 @@
 - 3E.5 Minor usability (completed, reviewed by Codex at 45bf844)
 - 3F Final UI/UX cleanup
 
+## Phase 4.1 Audit (review only, at 218a867)
+1. High: low-trade results look credible (100% win rate on 1 trade; 5-trade minimum applies only to rankings).
+2. High: no quick route to latest matches. Addressed in 4.2.
+3. High: match list too long to compare (about 9,000 px at 375 px).
+4. Medium: current signal and sample history not clearly separated.
+5. Medium: Save and Track buttons look equivalent.
+Minor: progress shows 100/100 while still "Backtesting"; some content touches card edges.
+Keep: preserved sort on return, Back to scan, dashboard indicator values, no-purchase wording, filters, compare, exports.
+
+## Phase 4.2 Quick access to latest scan
+- app/universe/page.tsx: "Latest scan" summary above configuration (date, status, companies, backtests, matches, View matches); newer running scan shown separately; first-use and zero-match states.
+- Validation: lint and build pass. Headless Chromium, 375 and 1366 px, light and dark: empty, first run, completed, running with previous, zero matches, View matches navigation.
+- Limits: zero-match state simulated by editing stored counts; preview reports all companies done while a scan is "running"; counts come from the saved scan, so deleting runs later does not change them.
+
 ## Recommended Next Step
-Phase 4: Top 100 Scan and Strategy Discovery.
+Phase 4.3: flag low-trade results (audit item 1). Await the user's brief.
