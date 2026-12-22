@@ -73,5 +73,9 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - app/universe/page.tsx keeps four metrics visible and shows the sort value when sorting by win rate or profit factor. Details & actions expands the entry rule, additional metrics, save and track controls. Low sample warnings remain visible.
 - Local type-check, production build and Chromium checks passed at 375 and 1366 px in both themes. Covered filters, sorting, comparison selection, tooltips, expanding rows and returning from a result. Also tested saving and tracking on desktop. For 25 synthetic matches, the mobile row heights totalled 3,600 px, down from 7,760 px.
 
+## Phase 4.5 Signal dates and sample backtests
+- Each match shows the simulated entry date separately from the historical sample period and metrics. Expanded details label the matched rule and additional sample metrics. Undated archived results have no entry claim.
+- Production build passed. Local Chromium at 375 and 1366 px in light and dark checked dates, filters, comparison selection, sorting and result navigation. Desktop also covered saving, tracking and a simulated archive without a signal date.
+
 ## Recommended Next Step
-Phase 4.5 — Separate signals from historical performance.
+Phase 4.6 — Clarify saving to the library and tracking on the dashboard.

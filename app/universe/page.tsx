@@ -111,9 +111,9 @@ function Results({run}:{run:Run}){
   ).sort((a,b)=>score(b,q.sort)-score(a,q.sort)||a.symbol.localeCompare(b.symbol));
   const exportUrl='/api/universe/runs/'+run.id+'/export?ids='+rows.map(r=>r.backtest_id).join(',')+'&format=';
   const day=run.signalDay;
-  return <Section title={day!=null?'Entry matches · '+barDate(day):'Archived sample results'}>
-    <p className="text-base13">{day!=null?'Simulated daily signals. Open Details & actions to save a rule or track it on the dashboard. Neither records a purchase.':'Run a new scan to enable tracking.'} <Link className="text-primary underline" href="/">Tracked strategies</Link></p>
-    <p className="text-chip text-muted">Sample performance repeats across companies. These figures do not measure the displayed signals.</p>
+  return <Section title={day!=null?'Simulated entry matches · '+barDate(day):'Archived sample results'}>
+    <p className="text-base13">{day!=null?'Open Details & actions to save a rule or track it on the dashboard. Neither records a purchase.':'Run a new scan to enable tracking.'} <Link className="text-primary underline" href="/">Tracked strategies</Link></p>
+    <p className="rounded-btn border-l-2 border-primary bg-canvas px-3 py-2 text-base13"><strong>Sample backtests</strong> replay historical examples. Different companies can show identical results. These figures do not measure the outcome of a signal.</p>
     <div className="grid gap-3 sm:grid-cols-3">
       <Field label="Company or symbol"><Input placeholder="Search matches" value={q.company} onChange={setF('company')}/></Field>
       <Field label="Strategy"><Select value={q.strategy} onChange={setF('strategy')}><option value="">All strategies</option>
@@ -146,22 +146,33 @@ function Results({run}:{run:Run}){
     {!rows.length&&<p>{all.length?'No matches meet these filters. Try lowering a minimum or resetting the filters.':'No completed matches for this scan.'}</p>}
     {rows.map(r=>{
       const id=r.backtest_id!;
+      const signalDate=r.signalDay!=null?barDate(r.signalDay):null;
+      const period=r.start && r.end ? String(r.start).slice(0,10)+' – '+String(r.end).slice(0,10) : null;
       const lowSample=r.n_trades!=null&&r.n_trades<5;
       return <article key={id} className="border-t border-line py-2 text-base13">
         <div className="grid gap-2 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center">
           <div className="flex gap-2 items-center">
             <input type="checkbox" className="w-5 h-5 shrink-0" aria-label={'Compare '+r.symbol+' '+r.strategy} checked={ids.includes(id)} disabled={ids.length>=6&&!ids.includes(id)} onChange={()=>toggle(id)}/>
             <div className="min-w-0 break-words">
+              <div className="text-chip font-semibold text-primary">
+                {signalDate?<>Simulated entry · <time dateTime={signalDate}>{signalDate}</time></>:'Archived · No signal date'}
+              </div>
               <strong>{r.symbol}</strong> <span className="text-muted">· {r.company}</span><br/>
               <Link className="text-primary underline" href={'/results/?id='+id+'&scan='+run.id}>{r.strategy}</Link>
             </div>
           </div>
-          <dl className="grid grid-cols-[1fr_1fr_2fr_auto] lg:grid-cols-4 gap-2 text-right tabular-nums">
-            {primaryMetrics.map(k=><div key={k}>
-              <dt className="text-muted text-chip">{metrics[k]}</dt>
-              <dd className={'num '+(k===q.sort?'font-semibold text-primary':'')}>{f(r[k],k==='n_trades'?0:2)}</dd>
-            </div>)}
-          </dl>
+          <div className="rounded-btn bg-canvas px-2 py-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 text-chip text-muted">
+              <strong>Sample backtest</strong>
+              {period&&<span className="tabular-nums">{period}</span>}
+            </div>
+            <dl className="grid grid-cols-[1fr_1fr_2fr_auto] lg:grid-cols-4 gap-2 text-right tabular-nums">
+              {primaryMetrics.map(k=><div key={k}>
+                <dt className="text-muted text-chip">{metrics[k]}</dt>
+                <dd className={'num '+(k===q.sort?'font-semibold text-primary':'')}>{f(r[k],k==='n_trades'?0:2)}</dd>
+              </div>)}
+            </dl>
+          </div>
         </div>
         <div className="relative">
           <details>
@@ -170,14 +181,14 @@ function Results({run}:{run:Run}){
               {!primaryMetrics.includes(q.sort)&&<span className="ml-2 inline-block num">{metrics[q.sort]} {f(r[q.sort])}</span>}
             </summary>
             <div className="grid gap-2 bg-canvas rounded-btn p-3">
-              <p>{r.activation||'Entry rule'}</p>
+              {r.activation&&<p className="border-b border-line pb-2"><strong>{signalDate?'Entry rule met on '+signalDate:'Archived rule'}</strong><br/>{r.activation}</p>}
+              <strong>Additional sample backtest metrics</strong>
               <dl className="grid grid-cols-2 md:grid-cols-5 gap-2">
                 {keys.filter(k=>!primaryMetrics.includes(k)).map(k=><div key={k}><dt className="text-muted">{metrics[k]}</dt><dd className="num">{f(r[k])}</dd></div>)}
                 <div><dt className="text-muted">Return %</dt><dd className="num">{f(r.total_return_pct)}</dd></div>
                 <div><dt className="text-muted">Average win ₹</dt><dd className="num">{f(r.avg_winner_inr)}</dd></div>
                 <div><dt className="text-muted">Average loss ₹</dt><dd className="num">{f(r.avg_loser_inr)}</dd></div>
               </dl>
-              <p className="text-muted">{r.start} – {r.end}</p>
               {r.signalDay!=null&&<TrackButton id={id} scan={run.id}/>}
             </div>
           </details>
