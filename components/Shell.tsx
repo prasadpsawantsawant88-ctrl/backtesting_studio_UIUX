@@ -61,6 +61,10 @@ export function Shell({ children }: { children: ReactNode }) {
     document.querySelector<HTMLButtonElement>('aside button')?.focus();
     return ()=>{document.removeEventListener('keydown',close);document.querySelector<HTMLButtonElement>('[aria-label="Open navigation"]')?.focus()};
   },[drawer]);
+  useEffect(()=>{
+    if(path==='/design.html')window.location.replace('/directions/'+window.location.hash);
+  },[path]);
+  if(path==='/directions')return <>{children}</>;
   const showRail = rail && !mobile;
 
   return (
