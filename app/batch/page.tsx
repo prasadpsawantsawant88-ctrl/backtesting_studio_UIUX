@@ -63,7 +63,8 @@ function Inner() {
   const [b, setB] = useState<any>(null); const [err, setErr] = useState<string | null>(null);
   const [win, setWin] = useState(''); const [sec, setSec] = useState('All'); const [only, setOnly] = useState<'all' | 'traded' | 'failed'>('all');
   useEffect(() => {
-    if (!id) { setErr('No batch id in the address.'); return; }
+    if (!id) return;
+    setErr(null);
     let stop = false;
     const tick = async () => { try { const r = await api(`/api/batches/${id}`); if (stop) return; setB(r); if (r.status === 'running' || r.status === 'queued') setTimeout(tick, 1500); } catch (e: any) { setErr(e.message); } };
     tick(); return () => { stop = true; };
@@ -73,14 +74,15 @@ function Inner() {
   const w = win && windows.includes(win) ? win : windows[0] ?? '';
   const rows = useMemo(() => items.filter(i => (sec === 'All' || i.section === sec) && (only === 'all' || (only === 'failed' ? ['failed', 'skipped'].includes(i.status) : (i.windows[w]?.n_trades ?? 0) > 0)))
     .map((i): Row => ({ ...i, ...(i.windows[w] ?? {}) })), [items, sec, only, w]);
-  if (err) return <Banner kind="error" title="Could not load this batch">{err}</Banner>;
+  if (!id) return <Card><div className="grid gap-3 p-4 lg:p-6"><Section title="Choose strategies to compare" /><p>Run multiple strategies on one stock to see their results here.</p><Link className="text-primary underline" href="/new/?mode=multiple">Set up multiple strategies</Link></div></Card>;
+  if (err) return <Banner kind="error" title="Could not load this batch">{err} <Link className="underline" href="/new/?mode=multiple">Return to setup</Link></Banner>;
   if (!b) return <Skeleton h={300} />;
   const done = items.filter(i => i.status === 'done').length, failed = items.filter(i => i.status === 'failed').length, skipped = items.filter(i => i.status === 'skipped').length;
   const sections = Array.from(new Set(items.map(i => i.section).filter(Boolean))) as string[];
   const bh = rows.find(r => r.buy_hold_pct != null)?.buy_hold_pct;
   return (
     <Card>
-      {b.synthetic && <SyntheticRibbon />}
+      {b.synthetic && <div className="px-4 lg:px-6 pt-4 lg:pt-6"><SyntheticRibbon /></div>}
       <div className="p-4 lg:p-6 grid grid-cols-[minmax(0,1fr)] gap-4">
         <Section title={`${items.length} strategies on ${b.instrument}`} />
         {b.setup&&<div><Button onClick={()=>{

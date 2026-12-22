@@ -30,9 +30,9 @@ export function Overview({ result, run, navigate }: { result: Result; run: Run; 
       <div className="grid gap-3 p-4 lg:p-6">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
           {tiles.map(([title,value,detail,dest,tone])=>
-            <button key={title} onClick={()=>navigate(dest)} className="text-left border border-line bg-canvas hover:border-primary p-3 min-w-0">
+            <button key={title} onClick={()=>navigate(dest)} className="text-left border border-line bg-canvas rounded-pill hover:border-primary p-2 sm:p-3 min-w-0">
               <span className="text-base13">{title} ↗</span>
-              <strong className={'block text-lg lg:text-2xl num my-1 break-words '+tone}>{value}</strong>
+              <strong className={'block text-base sm:text-lg xl:text-2xl num my-1 break-words '+tone}>{value}</strong>
               <span className="text-chip text-muted">{detail}</span>
             </button>)}
         </div>
@@ -60,11 +60,11 @@ export function Overview({ result, run, navigate }: { result: Result; run: Run; 
         </>}
         right={<>
           <Section title="Breakdown" />
-          {nTr === 0 ? <p className="text-body">Nothing to break down without trades.</p> : <div className="flex flex-wrap items-center gap-6">
+          {nTr === 0 ? <p className="text-body">Nothing to break down without trades.</p> : <div className="flex flex-wrap items-center gap-4">
             <Donut segments={brk.map((b, i) => ({ value: b.share, color: catColor([0, 1, 3, 5][i]), label: b.label }))} />
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-[min(100%,280px)]">
               {brk.map((b, i) => (
-                <div key={b.label} className="grid items-center h-[36px] gap-x-3" style={{ gridTemplateColumns: '11px minmax(0,1fr) auto 56px' }}>
+                <div key={b.label} className="grid items-center min-h-10 gap-x-2" style={{ gridTemplateColumns: '11px minmax(0,1fr) auto 56px' }}>
                   <span className="w-[11px] h-[11px] rounded-mark" style={{ background: catColor([0, 1, 3, 5][i]) }} aria-hidden /><span className="text-base13 text-body truncate">{b.label}</span>
                   <span className="text-base13 text-body num text-right">{inr(b.amount)}</span><span className="text-base13 text-muted num text-right">{b.share.toFixed(1)}%</span>
                 </div>))}

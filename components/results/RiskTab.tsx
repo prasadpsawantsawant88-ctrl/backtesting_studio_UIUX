@@ -13,7 +13,7 @@ export function RiskTab({ run }: { run: Run }) {
   const vol = useMemo(() => rolling(run, 20, 'vol'), [run]); const sh = useMemo(() => rolling(run, 60, 'sharpe'), [run]);
   const na = (label: string) => <Unavailable reason={naReason(label, nTr)} />;
   return (
-    <div className="px-4 lg:pl-[50px] lg:pr-[22px] py-6">
+    <div className="px-4 lg:px-6 py-6">
       <Section title="Risk analysis" />
       <Banner kind="info">These are measurements of this historical simulation. They are not forecasts, and they do not bound future losses.</Banner>
       {!r.available ? <p className="mt-4 text-body">Too few equity observations to estimate risk.</p> : <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-6 mt-6">

@@ -11,7 +11,7 @@ export function DefinitionTab({ result, run }: { result: Result; run: Run }) {
   const { setStrategy, toast } = useApp(); const router = useRouter(); const s = result.strategy;
   const reuse = () => { setStrategy({ ...s }); toast('Strategy loaded into the builder.'); router.push('/builder/'); };
   return (
-    <div className="px-4 lg:pl-[50px] lg:pr-[22px] py-6 grid grid-cols-1 gap-8 [overflow-wrap:anywhere]">
+    <div className="px-4 lg:px-6 py-6 grid grid-cols-1 gap-8 [overflow-wrap:anywhere]">
       <div><Section title="Strategy definition" right={<Button onClick={reuse}>Use as template</Button>} />
         <p className="text-chip text-muted mb-2">Generated from the saved configuration of this run, not written by hand.</p>
         <p className="border-l-[3px] border-primary bg-canvas px-3 py-2 text-body">{result.description}</p></div>

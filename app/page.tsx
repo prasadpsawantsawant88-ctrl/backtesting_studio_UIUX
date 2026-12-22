@@ -18,7 +18,7 @@ export default function Dashboard() {
   return (
     <Card>
       <Tracker />
-      <h2 className="px-6 pt-5 text-section font-semibold">Research activity</h2>
+      <h2 className="px-4 lg:px-6 pt-5 text-section font-semibold">Research activity</h2>
       <Split
         left={<>
           <Section title="Recent backtests" right={<Link href="/saved/" className="text-base13 text-primary underline">Run history</Link>} />
@@ -36,7 +36,7 @@ export default function Dashboard() {
           {watch.length > 0 && <><h3 className="text-section font-semibold mt-6 mb-2">Watchlist</h3><div className="flex gap-2 flex-wrap">{watch.map(w => <Link key={w} className="text-primary underline" href="/new/#strategy" onClick={()=>{setAsset(null);setStrategy(s=>({...s,instrument:w}))}}>{w}</Link>)}</div></>}
         </>} />
       <Hairline />
-      <div className="p-4 lg:pl-[51px] lg:pr-[22px]">
+      <div className="p-4 lg:px-6">
         <Banner kind="info">Backtesting Studio is for research only. It never connects to a broker or places orders, and a historical simulation is not a forecast.</Banner>
         {ready && draft && <p className="text-base13 text-muted mt-3">{draft.pending?'Submitted run':'Work in progress'} · {draft.multi?draft.picked.length+' strategies':draft.strategy.name} {draft.strategy.instrument&&'on '+draft.strategy.instrument} · <Link href="/new/#resume" className="text-primary underline">Continue</Link> · <Link href="/new/" className="text-primary underline">Start fresh</Link></p>}
       </div>

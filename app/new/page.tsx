@@ -232,10 +232,10 @@ export default function Wizard() {
   const runBlock = !instrumentKnown ? 'Choose an asset first.' : !validRange ? 'Fix the dates first.' : problem ? problem : !(strategy.initial_capital>0) ? 'Enter starting capital above zero.' : multi && !picked.length ? 'Select at least one strategy.' : !confirmed ? 'Tick the confirmation to continue.' : '';
   return <Card><div className="p-4 lg:p-6 grid grid-cols-1 gap-5">
     <Modes mode={multi?'multiple':'single'} disabled={running} choose={multiple=>{setShowRules(multiple);setMulti(multiple);move(1)}}/>
-    {step!==4?<div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_285px] xl:grid-cols-[minmax(0,1fr)_330px] items-start">
+    {step!==4?<div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_285px] xl:grid-cols-[minmax(0,1fr)_330px] items-start">
       <section className="grid grid-cols-1 gap-4">
         <h2 className="text-section font-semibold">2. Configure your backtest</h2>
-        <div className="grid sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <Field label="Stock"><button type="button" aria-label="Choose stock" aria-expanded={showAssets||!instrumentKnown} className="text-left w-full border border-line rounded-btn p-2 flex justify-between" onClick={()=>setShowAssets(!showAssets)}>{strategy.instrument||'Search stocks'}<span>▾</span></button></Field>
           </div>
@@ -243,17 +243,17 @@ export default function Wizard() {
             <Field label={multi?'Strategies':'Strategy'}><button type="button" aria-label="Choose strategies" aria-expanded={showRules||multi&&!picked.length} className="w-full text-left border border-line rounded-btn p-2 flex justify-between" onClick={()=>setShowRules(!showRules)}>{multi?picked.length+' selected':strategy.name}<span>▾</span></button></Field>
           </div>
         </div>
-        {(showAssets||!instrumentKnown)&&<div className="grid gap-2 border border-line p-3 rounded-pill">
-          <div className="grid sm:grid-cols-[1fr_150px] gap-2">
+        {(showAssets||!instrumentKnown)&&<div className="grid grid-cols-1 gap-2 border border-line p-3 rounded-pill">
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px] gap-2">
             <Field label="Search by symbol or name"><Input value={q} placeholder="e.g. RELIANCE or Nifty" onChange={e => setQ(e.target.value)} /></Field>
             <Field label="Type"><Select value={type} onChange={e => setType(e.target.value)}><option value="">All types</option>{(found?.facets?.type ?? []).map((t: string) => <option key={t}>{t}</option>)}</Select></Field>
           </div>
           <div className="border border-line max-h-40 overflow-auto divide-y divide-line" role="listbox" aria-label="Assets">
             {found == null ? <div className="p-3"><Skeleton h={20} /></div> : found.results.length === 0 ? <p className="p-4 text-body">No match in the built-in list. Any company works: type its Yahoo Finance symbol in 'Selected symbol' below (NSE stocks end in .NS, BSE in .BO, e.g. TATAMOTORS.NS).</p> :
               found.results.map(a => (
-                <button key={a.symbol} role="option" aria-selected={asset?.symbol === a.symbol} onClick={() => pick(a)} className={`w-full text-left px-3 py-2 flex gap-3 items-center hover:bg-canvas ${asset?.symbol === a.symbol ? 'bg-nav-active' : ''}`}>
-                  <span className="font-semibold w-[110px] shrink-0 truncate">{a.symbol}</span><span className="flex-1 truncate text-body">{a.name}</span>
-                  <span className="text-chip text-muted">{a.type}{a.exchange ? ` · ${a.exchange}` : ''}</span>{a.tradable === false && <Chip>Index, not directly tradable</Chip>}
+                <button key={a.symbol} role="option" aria-selected={asset?.symbol === a.symbol} onClick={() => pick(a)} className={`w-full text-left px-3 py-2 grid grid-cols-[minmax(0,1fr)_auto] sm:flex sm:flex-wrap gap-x-3 gap-y-1 items-center hover:bg-canvas ${asset?.symbol === a.symbol ? 'bg-nav-active' : ''}`}>
+                  <span className="font-semibold sm:w-[110px] shrink-0 break-all">{a.symbol}</span><span className="sm:flex-1 sm:min-w-[110px] max-sm:row-start-2 max-sm:col-span-full break-words text-body">{a.name}</span>
+                  <span className="text-chip text-muted">{a.type}{a.exchange ? ` · ${a.exchange}` : ''}</span>{a.tradable === false && <Chip className="max-sm:col-span-full">Index, not directly tradable</Chip>}
                 </button>))}
           </div>
             <Field label="Selected symbol" helper="You can also type a symbol here."><Input value={strategy.instrument ?? ''} onChange={e => { setShowAssets(true);setStrategy(s => ({ ...s, instrument: e.target.value.trim().toUpperCase() })); setAsset(null); }} /></Field>
@@ -274,14 +274,14 @@ export default function Wizard() {
         </>}
         <div className="flex justify-between gap-2"><Link href="/builder/" className="text-primary underline">Open strategy builder</Link><Button onClick={()=>setShowRules(false)}>Done</Button></div>
         </div>}
-        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
             <Field label="Starting capital" helper={inr(strategy.initial_capital)}><Input type="number" min={1} value={strategy.initial_capital ?? ''} onChange={e => setStrategy(s => ({ ...s, initial_capital: +e.target.value }))} /></Field>
             <Field label="Start date"><Input type="date" value={data.start} onChange={e => setData({ start: e.target.value })} /></Field>
             <Field label="End date" error={validRange ? undefined : 'End must be after start.'}><Input type="date" value={data.end} onChange={e => setData({ end: e.target.value })} /></Field>
         </div>
         <details className="border border-line rounded-pill p-3">
           <summary className="cursor-pointer font-semibold">Advanced settings · sizing, costs and data</summary>
-          <div className="grid sm:grid-cols-2 gap-3 mt-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
             <Field label="Sizing method"><Select value={strategy.position_sizing?.method} onChange={e => setStrategy(s => ({ ...s, position_sizing: { ...s.position_sizing, method: e.target.value } }))}>
               <option value="percent_equity">Percent of equity</option><option value="percent_cash">Percent of cash</option><option value="fixed_units">Fixed shares</option><option value="fixed_cash">Fixed rupee amount</option><option value="risk_per_trade">Risk per trade</option></Select></Field>
             <Field label="Size value"><Input type="number" value={strategy.position_sizing?.value ?? ''} onChange={e => setStrategy(s => ({ ...s, position_sizing: { ...s.position_sizing, value: +e.target.value } }))} /></Field>
@@ -315,7 +315,7 @@ export default function Wizard() {
         <span className="text-chip truncate">{strategy.instrument||'Select stock'} · {multi?picked.length+' selected':strategy.name} · {inr(strategy.initial_capital)}</span>
         <Button disabled={!!problem||loadingRule} onClick={()=>move(4)}>Review</Button>
       </div>
-    </div>:<section className="grid gap-4 max-w-[840px]">
+    </div>:<section className="grid grid-cols-1 gap-4 max-w-[840px]">
       <h2 className="text-section font-semibold">3. Review and run</h2>
       {summary}
       <div><Button disabled={running} onClick={()=>move(1)}>Edit settings</Button></div>

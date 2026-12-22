@@ -89,5 +89,10 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - app/universe/page.tsx now shows a preparation state without precomputed final counts. The completed summary reports checked companies, successful backtests, matches and any failures. Jump to matches has a target. Cancelled scans retain Resume.
 - Production build and local Chromium checks passed for preparation, cancellation, resume, a previous completed scan alongside a newer run, jump navigation and simulated zero matches. Filters, selection, saving and tracking also passed. No live data or changes to the preview adapter. Failed-item retry was not exercised.
 
+## Phase 4.8 Visual and workflow audit
+- Removed the extra page border. Added responsive gutters and separated scan cards, a wider sidebar, aligned result panels, readable table headers, adjusted form and chart typography, and compact mobile breakdowns. Comparison legends include symbols and the table prioritises returns. A missing batch ID now leads to setup.
+- Production build and indicator tests passed. Checked 14 main views at 375 px and desktop in each theme and all eight results tabs in mobile light and collapsed desktop dark. The design archive and legacy redirect received smoke checks only.
+- Tested scan cancellation, resume, simulated zero matches, filters, two-run comparison, detailed results and back navigation, library saving, tracking, portfolio isolation, two-page history and single and multiple backtests. Local Chromium with synthetic data. No physical-device or failed-item retry validation. Wide tables and the monthly heatmap scroll inside their panels.
+
 ## Recommended Next Step
-Phase 4.8 — End-to-end validation of Top 100 scan and strategy discovery.
+Phase 5 — Saved strategy monitoring and daily review.

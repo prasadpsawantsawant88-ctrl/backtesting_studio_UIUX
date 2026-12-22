@@ -92,12 +92,12 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="relative bg-canvas lg:flex min-h-screen">
       {drawer && <div className="fixed inset-0 bg-black/30 z-40 lg:hidden" onClick={() => setDrawer(false)} aria-hidden />}
       <aside inert={mobile&&!drawer} aria-label="Primary" className={cx('daily-nav overflow-y-auto lg:sticky lg:top-0 lg:h-screen flex flex-col shrink-0 z-50 transition-[width,transform] duration-[180ms]',
-        'max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:w-[216px]', drawer ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full', showRail ? 'lg:w-[56px]' : 'lg:w-[216px]')}>
+        'max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:w-[232px]', drawer ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full', showRail ? 'lg:w-[64px]' : 'lg:w-[232px]')}>
         <div className="relative h-[74px] shrink-0">
-          <button aria-label={mobile?'Close navigation':showRail?'Expand sidebar':'Collapse sidebar'} aria-expanded={mobile?undefined:!showRail} title={mobile?undefined:showRail?'Expand sidebar':'Collapse sidebar'} onClick={() => (window.innerWidth < 1024 ? setDrawer(false) : toggleRail())} className={cx('absolute top-[17px] w-10 h-10 flex items-center justify-center rounded-pill hover:bg-canvas', showRail ? 'left-2' : 'left-[14px]')}>
+          <button aria-label={mobile?'Close navigation':showRail?'Expand sidebar':'Collapse sidebar'} aria-expanded={mobile?undefined:!showRail} title={mobile?undefined:showRail?'Expand sidebar':'Collapse sidebar'} onClick={() => (window.innerWidth < 1024 ? setDrawer(false) : toggleRail())} className={cx('absolute top-[17px] w-10 h-10 flex items-center justify-center rounded-pill hover:bg-canvas', showRail ? 'left-3' : 'left-[14px]')}>
             <Icon name="menu" stroke="var(--icon)" />
           </button>
-          {!showRail && <div className="absolute left-[63px] top-[17px] flex gap-2 items-center font-semibold leading-tight"><Logo /><span className="text-[19px]"><DisplayTitle text="Backtesting"/><DisplayTitle text="Studio"/></span></div>}
+          {!showRail && <div className="absolute left-[60px] right-3 top-[17px] flex gap-2 items-center font-semibold leading-tight"><Logo /><span className="text-[19px]"><DisplayTitle text="Backtesting"/><DisplayTitle text="Studio"/></span></div>}
         </div>
         <nav className="flex flex-col flex-1 pb-4">
           {GROUPS.map((g, gi) => (
@@ -118,7 +118,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </aside>
 
       <div inert={drawer} className="flex-1 min-w-0 flex flex-col">
-        <header className="flex flex-wrap items-start gap-3 px-4 lg:px-5 pt-4 lg:pt-5 min-h-[80px] pb-4 lg:pb-3">
+        <header className="flex flex-wrap items-start gap-3 px-4 lg:px-6 pt-4 lg:pt-6 min-h-[80px] pb-4 lg:pb-3">
           <button aria-label="Open navigation" aria-expanded={drawer} onClick={() => setDrawer(true)} className="lg:hidden w-10 h-10 -ml-2 flex items-center justify-center"><Icon name="menu" /></button>
           <div className="flex-1 min-w-0">
             <h1 className="text-page font-bold text-text m-0 truncate"><PageTitle text={TITLES[path] ?? 'Backtesting Studio'}/></h1>
@@ -127,12 +127,12 @@ export function Shell({ children }: { children: ReactNode }) {
           <div id="header-slot" className="empty:hidden max-sm:order-last max-sm:w-full flex items-center gap-2 mt-[3px] lg:mt-[3px]" />
           {path!=='/new' && <Button variant={OWN_PRIMARY.includes(path)?'secondary':'primary'} onClick={()=>router.push('/new/')}><span className="max-sm:hidden">New backtest</span><span className="sm:hidden">New</span></Button>}
         </header>
-        <div className="px-5 pb-2 text-chip text-muted">UI preview · Synthetic examples only. Changes are stored in this browser. Runs replay sample results.</div>
-        <main className="flex-1 mx-0 lg:mx-5 lg:rounded-card bg-surface border border-line min-w-0">
+        <div className="px-4 lg:px-6 pb-4 text-chip text-muted">UI preview · Synthetic examples only. Changes are stored in this browser. Runs replay sample results.</div>
+        <main className="flex-1 mx-3 sm:mx-4 lg:mx-6 min-w-0">
           {bootError ? <div className="p-6"><Banner kind="error" title="Preview data unavailable">{bootError}. Reload the page and check that browser storage is enabled.</Banner></div>
             : !ready ? <Loading label="Loading…" className="p-6 text-muted" /> : children}
         </main>
-        <div className="h-5" />
+        <div className="h-6" />
       </div>
       <Toasts />
     </div>

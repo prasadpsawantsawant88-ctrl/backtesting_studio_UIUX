@@ -12,14 +12,14 @@ export function StackedBar({ parts }: { parts: { value: number; color: string }[
 export interface MarkerRow { color: string; label: string; count: number; amount: number; muted: string }
 export function MarkerRows({ rows }: { rows: MarkerRow[] }) {
   return (
-    <div className="max-w-[560px] overflow-x-auto">
+    <div className="max-w-[560px] grid gap-3 mb-5">
       {rows.map(r => (
-        <div key={r.label} className="grid items-center h-5 mb-[16.5px] gap-0 min-w-[480px]" style={{ gridTemplateColumns: '24px 150px 56px 120px auto' }}>
+        <div key={r.label} className="grid items-center gap-x-2 gap-y-1 grid-cols-[12px_1fr_auto_auto] xl:grid-cols-[12px_1fr_auto_auto_auto]">
           <span className="w-[11px] h-[11px] rounded-mark mt-[1px]" style={{ background: r.color }} aria-hidden />
-          <span className="text-base13 text-body truncate">{r.label}</span>
+          <span className="text-base13 text-body break-words">{r.label}</span>
           <span className="text-base13 text-body num">{intFmt(r.count)}</span>
-          <span className="text-base13 text-body num text-right pr-4">{inr(r.amount)}</span>
-          <span className="text-base13 text-muted num whitespace-nowrap">{r.muted}</span>
+          <span className="text-base13 text-body num text-right">{inr(r.amount)}</span>
+          <span className="text-base13 text-muted num whitespace-nowrap max-xl:col-start-2 max-xl:col-span-3">{r.muted}</span>
         </div>
       ))}
     </div>

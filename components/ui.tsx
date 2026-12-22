@@ -23,7 +23,7 @@ export function Card({ children, className }: { children: ReactNode; className?:
 }
 /** Two-panel row: stacks below 1024px; vertical divider on desktop, horizontal rule when stacked. */
 export function Split({ left, right, cols = 'lg:grid-cols-[minmax(0,1.07fr)_minmax(0,1fr)]' }: { left: ReactNode; right: ReactNode; cols?: string }) {
-  return <div className={cx('grid grid-cols-1', cols)}><div className="px-4 lg:pl-[50px] lg:pr-8 py-6 max-lg:border-b max-lg:border-line lg:border-r lg:border-line min-w-0">{left}</div><div className="px-4 lg:pl-[29px] lg:pr-[22px] py-6 min-w-0">{right}</div></div>;
+  return <div className={cx('grid grid-cols-1', cols)}><div className="px-4 lg:px-6 py-6 max-lg:border-b max-lg:border-line lg:border-r lg:border-line min-w-0">{left}</div><div className="px-4 lg:px-6 py-6 min-w-0">{right}</div></div>;
 }
 export const Section = ({ title, children, right }: { title: string; children?: ReactNode; right?: ReactNode }) => (
   <div className="flex items-center justify-between gap-3 mb-3"><h2 className="text-section font-semibold text-text">{title}</h2>{right}{children}</div>
@@ -47,7 +47,7 @@ export function Tabs({ tabs, active, onChange, right }: { tabs: { id: string; la
       e.preventDefault();
       const next=items[e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowRight'?1:-1)+items.length)%items.length];
       next.focus();next.click();
-    }} className="flex items-center h-[49px] border-b border-line pl-4 lg:pl-[22px] pr-4 lg:pr-[56px] overflow-x-auto" role="tablist">
+    }} className="flex items-center h-[49px] border-b border-line px-4 lg:px-6 overflow-x-auto" role="tablist">
       <div className="flex gap-7 flex-1 min-w-max">
         {tabs.map(t => (
           <button key={t.id} role="tab" tabIndex={active===t.id?0:-1} aria-selected={active === t.id} onClick={() => onChange(t.id)}
@@ -77,7 +77,7 @@ export function StatusBadge({ tone = 'muted', title, children }: { tone?: 'good'
 }
 
 export function Chip({ children, active, onClick, className }: { children: ReactNode; active?: boolean; onClick?: () => void; className?: string }) {
-  const cls = cx('inline-flex items-center min-h-6 px-3 rounded-full border text-chip transition-colors duration-150', active ? 'bg-nav-active border-primary text-navy font-semibold' : 'bg-surface border-line text-body', onClick && 'hover:border-tab-line cursor-pointer py-1 max-lg:min-h-10', className);
+  const cls = cx('inline-flex items-center min-h-6 px-3 rounded-full border text-chip transition-colors duration-150', active ? 'bg-nav-active border-primary text-navy' : 'bg-surface border-line text-body', onClick && 'hover:border-tab-line cursor-pointer py-1 max-lg:min-h-10', className);
   return onClick ? <button type="button" aria-pressed={!!active} onClick={onClick} className={cls}>{children}</button> : <span className={cls}>{children}</span>;
 }
 export function LegendChip({ color, label, off, onClick, dashed }: { color: string; label: string; off?: boolean; onClick?: () => void; dashed?: boolean }) {
@@ -89,7 +89,7 @@ export function LegendChip({ color, label, off, onClick, dashed }: { color: stri
 }
 
 export function Banner({ kind, title, children, onClose }: { kind: 'warn' | 'info' | 'error'; title?: string; children?: ReactNode; onClose?: () => void }) {
-  const look = { warn: 'border-yellow text-warn', info: 'bg-nav-active border-primary text-navy font-semibold', error: 'border-loss text-body' }[kind];
+  const look = { warn: 'border-yellow text-warn', info: 'bg-nav-active border-primary text-navy', error: 'border-loss text-body' }[kind];
   return (
     <div role={kind === 'error' ? 'alert' : 'status'} className={cx('relative border rounded-card px-4 py-3 text-base13 flex gap-2', look)} style={kind === 'warn' ? { background: 'color-mix(in srgb, var(--yellow) 20%, transparent)' } : undefined}>
       <Icon name={kind === 'error' ? 'cross' : kind === 'warn' ? 'warn' : 'help'} size={16} className={cx('mt-[2px] shrink-0', kind === 'error' && 'text-loss')} />
@@ -99,7 +99,7 @@ export function Banner({ kind, title, children, onClose }: { kind: 'warn' | 'inf
   );
 }
 export function SyntheticRibbon() {
-  return <div className="px-4 lg:px-[50px] py-2 text-base13 font-semibold text-warn border-b border-yellow" style={{ background: 'color-mix(in srgb, var(--yellow) 25%, transparent)' }} role="status">Synthetic data. For interface testing only. This preview is stored in this browser only.</div>;
+  return <div className="px-4 lg:px-6 py-3 text-base13 font-medium text-warn border border-yellow rounded-card" style={{ background: 'color-mix(in srgb, var(--yellow) 25%, transparent)' }} role="status">Synthetic data. For interface testing only. This preview is stored in this browser only.</div>;
 }
 
 const BADGE_TIPS: Record<string, string> = {
@@ -115,12 +115,26 @@ export function EvalBadge({ kind, locked }: { kind: string; locked?: boolean }) 
 /** Help icon with a dark tooltip: opens on hover and focus, closes on Escape. */
 export function Help({ text, label = 'More information' }: { text: string; label?: string }) {
   const [open, setOpen] = useState(false); const id = useId();
+  const anchor=useRef<HTMLSpanElement>(null);
+  const [offset,setOffset]=useState(0);
+  useEffect(()=>{
+    if(!open)return;
+    const place=()=>{
+      const box=anchor.current?.getBoundingClientRect();
+      if(!box)return;
+      const x=box.left+box.width/2;
+      const half=Math.min(140,window.innerWidth/2-12);
+      setOffset(Math.max(half+12,Math.min(x,window.innerWidth-half-12))-x);
+    };
+    place();window.addEventListener('resize',place);
+    return ()=>window.removeEventListener('resize',place);
+  },[open]);
   useEffect(() => { if (!open) return; const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [open]);
   return (
-    <span className="relative inline-flex align-middle ml-1" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+    <span ref={anchor} className="relative inline-flex align-middle ml-1" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
       <button type="button" aria-label={label} aria-describedby={open ? id : undefined} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
-        className="relative after:absolute after:-inset-2 w-[11px] h-[11px] rounded-full border border-muted text-muted text-[8px] leading-[9px] flex items-center justify-center">?</button>
-      {open && <span id={id} role="tooltip" className="absolute z-50 left-1/2 -translate-x-1/2 top-[18px] bg-tooltip text-white text-tip rounded-btn px-[7px] py-[2px] w-max max-w-[280px] whitespace-normal text-left font-normal">{text}</span>}
+        className="relative after:absolute after:-inset-1 w-4 h-4 rounded-full border border-muted text-muted text-[12px] leading-none flex items-center justify-center">?</button>
+      {open && <span id={id} role="tooltip" style={{marginLeft:offset}} className="absolute z-50 left-1/2 -translate-x-1/2 top-[22px] bg-tooltip text-white text-tip rounded-btn px-3 py-2 w-max max-w-[min(280px,calc(100vw-24px))] whitespace-normal text-left font-normal">{text}</span>}
     </span>
   );
 }
@@ -149,7 +163,7 @@ export function Input({ suffix, className, ...p }: React.InputHTMLAttributes<HTM
 export function Select({ className, children, ...p }: React.SelectHTMLAttributes<HTMLSelectElement>) { return <select {...p} className={cx(inputCls, className)}>{children}</select>; }
 
 export function Empty({ icon, text, action }: { icon: Parameters<typeof Icon>[0]['name']; text: string; action?: ReactNode }) {
-  return <div className="flex flex-col items-center gap-3 py-16 text-center"><Icon name={icon} size={28} className="text-icon" /><p className="text-body">{text}</p>{action}</div>;
+  return <div className="flex flex-col items-center gap-3 p-6 text-center bg-surface rounded-card text-center"><Icon name={icon} size={28} className="text-icon" /><p className="text-body">{text}</p>{action}</div>;
 }
 export const Loading = ({ label = 'Loading…', className = 'p-6' }: { label?: string; className?: string }) =>
   <div role="status" className={cx('grid gap-2 text-muted', className)}><span>{label}</span><Skeleton h={8} w={160} /></div>;

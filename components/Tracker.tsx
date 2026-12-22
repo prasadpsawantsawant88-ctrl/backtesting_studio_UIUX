@@ -188,7 +188,7 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
     ['Realized P&L','₹'+fmt(realized),closed.length+(closed.length===1?' closed position':' closed positions')]
   ];
   const signalLabels:Record<string,string>={Sell:'Exit triggered',Buy:'Entry triggered',Hold:'Holding',Waiting:'Watching'};
-  return <section className="p-4 lg:p-6 grid grid-cols-1 gap-5 border-b border-line [overflow-wrap:anywhere]">
+  return <section className="p-4 lg:p-6 grid grid-cols-1 gap-5 [&:not(:last-child)]:border-b border-line [overflow-wrap:anywhere]">
     <div className="flex flex-wrap gap-3 justify-between items-center">
       <div><h2 className="text-section font-semibold">{portfolio?'Portfolio overview':'After-market review'}</h2>
       <p className="text-chip text-muted">Simulated close · {barDate(day)} · Updates at 4 pm IST on weekdays · No live prices or orders</p></div>

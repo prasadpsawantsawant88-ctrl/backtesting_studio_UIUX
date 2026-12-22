@@ -30,7 +30,7 @@ const STATUS: Record<string, string> = { queued: 'Waiting', scanning: 'Checking 
 const tone = (s: string) => (s === 'done' ? 'text-gain' : s === 'failed' ? 'text-loss' : s === 'no_active' ? 'text-muted' : 'text-body');
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className="rounded-card border border-line p-4 grid gap-3 grid-cols-[minmax(0,1fr)] min-w-0"><h3 className="text-[18px] font-semibold">{title}</h3>{children}</section>;
+  return <section className="rounded-card border border-line bg-surface p-4 lg:p-5 grid gap-3 grid-cols-[minmax(0,1fr)] min-w-0"><h3 className="text-[18px] font-semibold">{title}</h3>{children}</section>;
 }
 
 function Tile({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
@@ -114,7 +114,7 @@ function Results({run}:{run:Run}){
   return <Section title={day!=null?'Simulated entry matches · '+barDate(day):'Archived sample results'}>
     <p className="text-base13">{day!=null?'Open Details & actions to track a match on the dashboard or save it to the library.':'Run a new scan to enable tracking.'} <Link className="text-primary underline" href="/">Tracked strategies</Link></p>
     <p className="rounded-btn border-l-2 border-primary bg-canvas px-3 py-2 text-base13"><strong>Sample backtests</strong> replay historical examples. Different companies can show identical results. These figures do not measure the outcome of a signal.</p>
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <Field label="Company or symbol"><Input placeholder="Search matches" value={q.company} onChange={setF('company')}/></Field>
       <Field label="Strategy"><Select value={q.strategy} onChange={setF('strategy')}><option value="">All strategies</option>
         {Array.from(new Set(all.map(r=>r.strategy))).sort().map(name=><option key={name}>{name}</option>)}
@@ -137,7 +137,7 @@ function Results({run}:{run:Run}){
       <button className="text-primary underline" onClick={()=>setView({...view,filters:defaults})}>Reset filters</button>
       {!!rows.length&&<><a className="text-primary underline" href={exportUrl+'csv'}>Export CSV</a><a className="text-primary underline" href={exportUrl+'xlsx'}>Export Excel</a></>}
     </div>
-    <div className="bg-canvas border border-line p-3 flex flex-wrap gap-3 items-center text-base13">
+    <div className="bg-canvas border border-line rounded-pill p-3 flex flex-wrap gap-3 items-center text-base13">
       <span>{ids.length} of 6 selected</span>
       {ids.map(id=>{const r=all.find(x=>x.backtest_id===id)!;return <button key={id} title={r.strategy} aria-label={'Remove '+r.symbol+' '+r.strategy} onClick={()=>toggle(id)}>{r.symbol} ×</button>})}
       {ids.length>=2?<Link className="text-primary font-semibold underline" href={'/compare/?ids='+ids.join(',')+'&scan='+run.id}>Compare selected</Link>:<span>Select at least two matches to compare</span>}
@@ -166,7 +166,7 @@ function Results({run}:{run:Run}){
               <strong>Sample backtest</strong>
               {period&&<span className="tabular-nums">{period}</span>}
             </div>
-            <dl className="grid grid-cols-[1fr_1fr_2fr_auto] lg:grid-cols-4 gap-2 text-right tabular-nums">
+            <dl className="grid grid-cols-[1fr_1fr_1.8fr_auto] lg:grid-cols-4 gap-1 sm:gap-2 text-right tabular-nums">
               {primaryMetrics.map(k=><div key={k}>
                 <dt className="text-muted text-chip">{metrics[k]}</dt>
                 <dd className={'num '+(k===q.sort?'font-semibold text-primary':'')}>{f(r[k],k==='n_trades'?0:2)}</dd>
@@ -192,7 +192,7 @@ function Results({run}:{run:Run}){
               {r.signalDay!=null&&<TrackButton id={id} scan={run.id}/>}
             </div>
           </details>
-          {lowSample&&<span className="absolute top-0 right-0 inline-flex items-center py-2 pr-2 [&_[role=tooltip]]:right-0 [&_[role=tooltip]]:left-auto [&_[role=tooltip]]:translate-x-0">
+          {lowSample&&<span className="absolute top-0 right-0 inline-flex items-center py-2 pr-2">
             <StatusBadge tone="warn">Low sample</StatusBadge><Help label="About low sample" text="Fewer than 5 completed trades. Historical performance may be unreliable due to the limited sample size."/>
           </span>}
         </div>
@@ -252,7 +252,7 @@ function Dashboard({ id }: { id: string }) {
   const title=complete&&issues?'Completed with errors':phaseLabel(run.status);
   return (
     <div className="grid gap-3 min-w-0">
-      <section className="rounded-card border border-line p-4 grid gap-2">
+      <section className="rounded-card border border-line bg-surface p-4 lg:p-5 grid gap-2">
         <div role="status" aria-atomic="true" className="grid gap-2">
           <div className="flex items-center gap-2 flex-wrap">
             {active&&<span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-primary border-t-transparent motion-safe:animate-spin"/>}
@@ -272,7 +272,7 @@ function Dashboard({ id }: { id: string }) {
         </div>
       </section>
       {!active&&run.status!=='cancelled'&&<details open={!complete||issues}>
-      <summary className="cursor-pointer font-semibold px-4 py-2">Scan details</summary>
+      <summary className="cursor-pointer font-semibold py-2">Scan details</summary>
       <Section title="Scan breakdown">
         <div className="grid gap-3 grid-cols-[minmax(0,1fr)]">
           <div className="grid gap-2 grid-cols-2 md:grid-cols-4">
@@ -307,7 +307,7 @@ function LatestScan({ runs }: { runs: ScanSummary[] }) {
   const when = (r: ScanSummary) => new Date(r.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
   const c = last?.counts;
   const matches = c?.active_found;
-  return <section aria-label="Latest scan" className="rounded-card border border-line p-4 grid gap-2 text-base13">
+  return <section aria-label="Latest scan" className="rounded-card border border-line bg-surface p-4 lg:p-5 grid gap-2 text-base13">
     <h2 className="text-section font-semibold">Latest scan</h2>
     {pending && <p role="status" className="text-warn">{last?'Newer scan · ':''}{phaseLabel(pending.status)} · <Link className="underline" href={`/universe/?run=${pending.id}`}>View progress</Link></p>}
     {last ? <div className="flex flex-wrap items-center gap-3 justify-between">
@@ -358,9 +358,9 @@ function Setup() {
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF1(x => ({ ...x, [k]: e.target.type === 'number' ? +e.target.value : e.target.value }));
   const tick = (k: 'split' | 'presets' | 'saved' | 'today') => (e: React.ChangeEvent<HTMLInputElement>) => setF1(x => ({ ...x, [k]: e.target.checked }));
   return (
-    <div className="grid gap-4 grid-cols-[minmax(0,1fr)]">
+    <div className="grid gap-4 lg:gap-5 grid-cols-[minmax(0,1fr)]">
       {runsLoaded && <LatestScan runs={runs} />}
-      <Modes mode="scan" disabled={busy}/>
+      <div className="rounded-card border border-line bg-surface p-4 lg:p-5"><Modes mode="scan" disabled={busy}/></div>
       <Banner kind="info" title="Daily signal preview">Only companies matching an entry rule on the latest simulated weekday appear in the results. Track a match to follow it on your dashboard. Saving only adds it to the strategy library. Returns and risk metrics are sample backtests. No live prices or trades.</Banner>
       <Section title="Company universe">
         {top && <div className="grid gap-2">
@@ -374,7 +374,7 @@ function Setup() {
         </div>}
       </Section>
       <Section title="2. Configure scan">
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Field label="Companies to process" helper="100 = all of the Top 100."><Input type="number" min={1} max={100} value={f1.maxCompanies} onChange={set('maxCompanies')} /></Field>
           <Field label="Starting capital per backtest"><Input type="number" min={1} value={f1.capital} onChange={set('capital')} /></Field>
           <Field label="Backtest start date"><Input type="date" value={f1.start} onChange={set('start')} /></Field>
@@ -411,6 +411,6 @@ function Setup() {
 
 function Inner() {
   const id = useSearchParams().get('run');
-  return id ? <div className="grid gap-3"><Link className="text-primary underline px-4 pt-3 w-fit" href="/universe/">← Edit settings or open a previous scan</Link><Dashboard id={id} /></div> : <Setup />;
+  return id ? <div className="grid grid-cols-1 gap-4"><Link className="text-primary underline py-1 w-fit" href="/universe/">← Edit settings or open a previous scan</Link><Dashboard id={id} /></div> : <Setup />;
 }
 export default function Page() { return <Suspense fallback={<Loading label="Loading…" className="text-muted p-4" />}><Inner /></Suspense>; }

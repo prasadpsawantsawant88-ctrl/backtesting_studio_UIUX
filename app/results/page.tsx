@@ -31,10 +31,10 @@ function Inner() {
   if (err) return <Banner kind="error" title="Could not load results">{err} <Link className="underline" href="/saved/">Return to run history</Link></Banner>;
   if (!res) return <div className="grid grid-cols-1 gap-3"><Skeleton h={49} /><Skeleton h={320} /></div>;
   return <div className="grid grid-cols-1 gap-3">
-    <header className="px-4 pt-3"><h2 className="text-section font-semibold">{res.strategy.instrument} · {res.strategy.name}</h2></header>
+    <section className="studio-card border border-line rounded-card bg-surface p-4 lg:p-6 grid grid-cols-1 gap-3"><header><h2 className="text-section font-semibold">{res.strategy.instrument} · {res.strategy.name}</h2></header>
     {params.get("library")&&<Link className="text-primary underline" href="/library/">Back to library</Link>}
     {batch && <div><Link className="text-primary underline" href={`/batch/?id=${batch}`}>← Back to batch results</Link></div>}
-    <nav aria-label="Run actions" className="px-4 pt-3 flex flex-wrap gap-4 text-primary text-base13 [&>a]:underline">
+    <nav aria-label="Run actions" className="flex flex-wrap items-center gap-x-4 gap-y-3 [&>div]:w-full [&>div]:max-w-[640px] text-primary text-base13 [&>a]:underline">
       <TrackButton id={res.id} scan={params.get("scan")||""} canTrack={res.strategy.timeframe==="1d"&&supported(res.strategy)}/>
       {params.get('compare')&&<Link href={'/compare/?ids='+encodeURIComponent(params.get('compare')!)+(params.has('library')?'&library=1':'')+(params.get('scan')?'&scan='+encodeURIComponent(params.get('scan')!):'')}>Back to comparison</Link>}
       {params.get('scan')&&<Link href={'/universe/?run='+encodeURIComponent(params.get('scan')!)}>Back to scan</Link>}
@@ -42,7 +42,7 @@ function Inner() {
       <Link href={'/compare/?ids='+encodeURIComponent(res.id)+(params.get("scan")?"&scan="+encodeURIComponent(params.get("scan")!):"")}>Compare this run</Link>
       <Link href="/builder/" onClick={()=>{setAsset(null);setStrategy(res.strategy)}}>Edit strategy</Link>
       <Link href="/new/#configure" onClick={()=>{setAsset(null);setStrategy(res.strategy);if(res.request){setData(res.request.data);setEvaluation({mode:res.evaluation.mode,...res.request.evaluation})}}}>Edit and rerun</Link>
-    </nav>
+    </nav></section>
     <ResultsView key={res.id} result={res} />
   </div>;
 }

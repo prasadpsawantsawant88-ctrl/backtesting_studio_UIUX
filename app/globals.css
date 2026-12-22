@@ -48,7 +48,7 @@ h1, h2, h3 { text-wrap: balance; }
 h1.text-page { font-weight: 700; letter-spacing: -.038em; }
 h2, h3, .text-section { letter-spacing: -.018em; }
 .text-big { letter-spacing: -.035em; }
-.daily-nav nav .text-chip { font-size:11px; font-weight:650; letter-spacing:.09em; text-transform:uppercase; }
+.daily-nav nav .text-chip { font-size:12px; font-weight:650; letter-spacing:.075em; text-transform:uppercase; }
 .daily-nav a { font-weight:500; }
 .daily-nav [aria-current="page"] { font-weight:650; }
 @media (max-width: 639px) {
@@ -62,12 +62,21 @@ button { font-family: inherit; }
 .skeleton { background: var(--border); border-radius: 4px; animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .5; } }
 .js-plotly-plot .plotly .modebar { right: 6px !important; }
-.hairline-x { margin-left: 50px; margin-right: 22px; border-top: 1px solid var(--border); }
+.hairline-x { margin-inline: 24px; border-top: 1px solid var(--border); }
 @media (max-width: 1023px) { .hairline-x { margin-left: 16px; margin-right: 16px; } }
 
 /* Daily Review components. Keep menus and tooltips outside card clipping. */
 .studio-card {box-shadow:0 2px 6px rgb(14 52 55 / 4%)}
-main > .studio-card:only-child {border:0;box-shadow:none}
+main > .studio-card:only-child {min-width:0}
+@media (max-width:639px) {
+  .data-table td:first-child:not([colspan]) {max-width:36vw;white-space:normal;overflow-wrap:anywhere;padding-block:8px}
+  .data-table th:first-child button {max-width:30vw;white-space:normal;text-align:left}
+  .data-table td,.data-table th {padding-inline:10px}
+}
+.daily-nav {scrollbar-width:thin;scrollbar-color:var(--sidebar-active) var(--sidebar)}
+.studio-field::placeholder {color:var(--muted);opacity:1}
+main :is(h2,h3) {color:var(--text)}
+main > [role="alert"] {background:var(--surface)}
 .studio-card > :first-child {border-start-start-radius:inherit;border-start-end-radius:inherit}
 .studio-button, .studio-field, .signal-tile {
   transition:background-color 150ms, border-color 150ms, box-shadow 150ms;
@@ -88,7 +97,7 @@ select.studio-field {
   background-position:calc(100% - 17px) center,calc(100% - 12px) center;
   background-size:5px 5px;background-repeat:no-repeat;
 }
-.data-table thead th {background:color-mix(in srgb,var(--line) 65%,var(--surface));color:var(--text)}
+.data-table thead th {background:color-mix(in srgb,var(--border) 65%,var(--surface));color:var(--text)}
 .data-table tbody tr:hover > * {background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
 .signal-badge {
   display:inline-flex;align-items:center;gap:4px;padding:4px 12px;

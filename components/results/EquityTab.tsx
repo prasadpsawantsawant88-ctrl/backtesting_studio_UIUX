@@ -46,7 +46,7 @@ export function EquityTab({ result, run }: { result: Result; run: Run }) {
   const url = run.native_html_path || "";
   const m = run.overview;
   return (
-    <div className="px-4 lg:pl-[50px] lg:pr-[22px] py-6">
+    <div className="px-4 lg:px-6 py-6">
       <div className="flex gap-2 mb-4" role="group" aria-label="Chart type">
         <Chip active={sub === 'equity'} onClick={() => setSub('equity')}>Equity</Chip>
         <Chip active={sub === 'price'} onClick={() => setSub('price')}>Price and trades</Chip>

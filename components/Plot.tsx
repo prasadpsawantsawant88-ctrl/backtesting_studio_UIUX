@@ -30,7 +30,7 @@ function useNarrow() {
 }
 
 export function baseLayout(t: Tokens, narrow: boolean, extra: Record<string, any> = {}) {
-  const axisFont = { size: narrow ? 11 : 12, color: t['text-body'] };
+  const axisFont = { size: 12, color: t['text-body'] };
   const axis = { gridcolor: t.grid, gridwidth: 0.9, zeroline: false, linecolor: t.border, tickfont: axisFont, automargin: true };
   return {
     paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', autosize: true,

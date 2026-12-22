@@ -13,7 +13,7 @@ export function DrawdownTab({ run, compact=false }: { run: Run; compact?:boolean
   const data = useMemo(() => !t.grid ? [] : [{ ...lineTrace(run.equity.map(e => e.date.slice(0, 10)), run.equity.map(e => e.drawdown_pct), t['red-line'], { width: 1.5, fill: true, fillAlpha: 0.22, name: 'Drawdown', hover: '%{y:.2f}%' }) }], [t, run]);
   const layout = useMemo(() => ({ yaxis: { ticksuffix: '%', rangemode: 'tozero' }, annotations: worst ? [{ x: worst.trough, y: worst.depth_pct, text: `Max ${worst.depth_pct.toFixed(2)}%<br>from ${worst.start}, trough ${worst.trough}<br>${worst.recovery ? 'recovered ' + worst.recovery : 'not recovered'}`, showarrow: true, arrowcolor: t['red-line'], ax: -70, ay: -40, font: { size: 10, color: t.text }, bgcolor: rgba(t.surface || '#fff', 0.9), bordercolor: t.border }] : [] }), [worst, t]);
   return (
-    <div className={compact?"":"px-4 lg:pl-[50px] lg:pr-[22px] py-6"}>
+    <div className={compact?"":"px-4 lg:px-6 py-6"}>
       <Section title="Drawdown analysis" />
       {worst && <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 mb-5 text-base13">
         {[

@@ -47,10 +47,10 @@ export default function Compare() {
     try {
       setTable(await api('/api/backtests/compare', { method: 'POST', body: { ids } }));
       const res = await Promise.all(ids.map(id => api(`/api/backtests/${id}/results`)));
-      setCurves(res.flatMap((r: any) => r.runs.map((run: any) => ({ id: r.id, name: r.strategy.name, label: run.label, eq: run.equity }))));
+      setCurves(res.flatMap((r: any) => r.runs.map((run: any) => ({ id: r.id, name: [r.strategy.instrument, r.strategy.name].filter(Boolean).join(' · '), label: run.label, eq: run.equity }))));
     } catch (e: any) { toast(e.message, 'error'); }
   };
-  const palette = ['cmp1', 'cmp2', 'cmp3', 'cmp4', 'cmp5', 'cmp6'].map((k, i) => t[k] ?? ['#2f6fb0', '#c4682c', '#2e8b6a', '#8a5aa8', '#b08a1e', '#5b6b7b'][i]);
+  const palette = ['teal-line', 'benchmark', 'plum', 'blue', 'red-line', 'ink'].map((k, i) => t[k] ?? ['#2f6fb0', '#c4682c', '#2e8b6a', '#8a5aa8', '#b08a1e', '#5b6b7b'][i]);
   const traces = useMemo(() => (!t.grid ? [] : curves.map((c, i) => lineTrace(c.eq.map(p => p.date), c.eq.map(p => p.equity), palette[i % 6], { name: `${c.name} (${c.label})`, hover: '₹%{y:,.0f}', hidden: hidden[c.id + c.label] }))), [curves, t, hidden]);
   const names = Object.fromEntries(list.map(l => [l.id, `${l.name} on ${l.instrument}`]));
   return (
@@ -67,15 +67,16 @@ export default function Compare() {
       {list.length === 0 ? <Empty icon="compare" text="Run at least two backtests to compare them." /> : <>
         <Input type="search" aria-label="Search runs" placeholder="Search by strategy or symbol" value={search} onChange={e=>setSearch(e.target.value)}/>
         <div>{sel.length} of 6 selected</div>
-        <div className="flex flex-wrap gap-2 max-h-52 overflow-y-auto">{[...visible].sort((a,b)=>Number(sel.includes(b.id))-Number(sel.includes(a.id))).map(l => <Chip key={l.id} active={sel.includes(l.id)} onClick={() => toggle(l.id)}>{l.name} · {l.instrument} · {dateOnly(l.created_at)}</Chip>)}</div>
+        <div className="flex flex-wrap gap-2 max-h-52 overflow-y-auto">{[...visible].sort((a,b)=>Number(sel.includes(b.id))-Number(sel.includes(a.id))).map(l => <Chip key={l.id} active={sel.includes(l.id)} onClick={() => toggle(l.id)}>{l.name} · {l.instrument} · {dateOnly(l.created_at).replaceAll("-", "‑")}</Chip>)}</div>
         <div><Button variant="primary" disabled={sel.length < 2} why="Select at least two backtests." onClick={()=>go(sel)}>Compare</Button>{sel.length<2&&<p className="m-0 mt-1 text-chip text-muted">Select at least two backtests.</p>}</div></>}
       {table && <>
         <div><Button disabled={saved.some(group=>group.join()===sel.join())} onClick={()=>saveGroups([sel,...saved])}>{saved.some(group=>group.join()===sel.join())?'Comparison saved':'Save comparison'}</Button></div>
         <DataTable caption="Comparison of saved backtests (unranked)" rows={table.rows} pageSizes={[25, 50]} rowKey={(r: any, i) => r.id + r.window + i}
-          cols={[{ key: 'strategy', label: 'Strategy', render: (r: any) => <Link className="text-primary underline" href={`/results/?id=${r.id}&compare=${sel.join(',')}${library?'&library=1':''}${scan?'&scan='+encodeURIComponent(scan):''}`}>{names[r.id] ?? r.strategy}</Link> }, { key: 'window', label: 'Window' }, { key: 'start', label: 'Period', render: (r: any) => `${r.start} to ${r.end}` },
+          cols={[{ key: 'strategy', label: 'Strategy', render: (r: any) => <Link className="text-primary underline max-sm:block max-sm:w-[30vw]" href={`/results/?id=${r.id}&compare=${sel.join(',')}${library?'&library=1':''}${scan?'&scan='+encodeURIComponent(scan):''}`}>{names[r.id] ?? r.strategy}</Link> },
             { key: 'total_return_pct', label: 'Return', align: 'right', render: (r: any) => <span className={signClass(r.total_return_pct)}>{ret(r.total_return_pct)}</span> },
             { key: 'cagr_pct', label: 'CAGR', align: 'right', render: (r: any) => ret(r.cagr_pct) }, { key: 'sharpe', label: 'Sharpe', align: 'right', render: (r: any) => ratio(r.sharpe) },
             { key: 'max_drawdown_pct', label: 'Max drawdown', align: 'right', render: (r: any) => ret(r.max_drawdown_pct) }, { key: 'n_trades', label: 'Trades', align: 'right' },
+            { key: 'window', label: 'Window' }, { key: 'start', label: 'Period', render: (r: any) => dateOnly(r.start)+' to '+dateOnly(r.end) },
             { key: 'profit_factor', label: 'Profit factor', align: 'right', render: (r: any) => ratio(r.profit_factor) }, { key: 'exposure_pct', label: 'Exposure', align: 'right', render: (r: any) => rate(r.exposure_pct) },
             { key: 'fees_inr', label: 'Fees', align: 'right', render: (r: any) => (r.fees_inr == null ? 'n/a' : Math.round(r.fees_inr).toLocaleString('en-IN')) },
             { key: 'benchmark_return_pct', label: 'Benchmark', align: 'right', render: (r: any) => (r.benchmark_return_pct == null ? 'n/a' : ret(r.benchmark_return_pct)) },

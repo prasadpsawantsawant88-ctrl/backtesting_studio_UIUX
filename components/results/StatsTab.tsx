@@ -16,7 +16,7 @@ export function StatsTab({ result, run }: { result: Result; run: Run }) {
     ['Indicator warm-up (bars)', intFmt(run.warmup_bars)],
   ];
   return (
-    <div className="px-4 lg:pl-[50px] lg:pr-[22px] py-6">
+    <div className="px-4 lg:px-6 py-6">
       <Section title="Full native statistics" />
       <p className="text-body mb-3">Every field returned by backtesting.py {result.engine['backtesting.py']}, with its original label. Native labels show a dollar sign for money; values here are in {result.strategy.currency}.</p>
       <div className="border border-line overflow-auto"><table className="data-table w-full text-[13px]"><caption className="sr-only">Native backtesting.py statistics</caption>

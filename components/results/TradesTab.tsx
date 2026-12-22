@@ -36,7 +36,7 @@ export function TradesTab({ result, run }: { result: Result; run: Run }) {
     { key: 'Status', label: 'Status', render: t => (isOpen(t) ? <StatusBadge tone="warn">Open</StatusBadge> : <StatusBadge>Closed</StatusBadge>) },
   ];
   return (
-    <div className="px-4 lg:pl-[50px] lg:pr-[22px] py-6">
+    <div className="px-4 lg:px-6 py-6">
       <div className="flex flex-wrap items-center gap-2 mb-3"><Section title="Trade history" />
         <div className="flex flex-wrap gap-[7px]" role="group" aria-label="Filter trades">
           {([['all', 'All'], ['winners', 'Winners'], ['losers', 'Losers'], ['long', 'Long'], ['short', 'Short'], ['open', 'Open']] as [F, string][]).map(([k, l]) => <Chip key={k} active={f === k} onClick={() => setF(k)}>{l}</Chip>)}

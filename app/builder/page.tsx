@@ -133,7 +133,7 @@ export default function Builder() {
             </div>
           </details>
         </div>
-        <aside className="p-4 lg:pr-[22px] border-t lg:border-t-0 lg:border-l border-line grid grid-cols-1 gap-4 content-start" aria-label="Plain-English preview">
+        <aside className="p-4 lg:p-6 border-t lg:border-t-0 lg:border-l border-line grid grid-cols-1 gap-4 content-start" aria-label="Plain-English preview">
           <Section title="3. Review and save" />
           <div className="grid gap-3" aria-live="polite">
             {summary.map(({key,label,rule})=>
@@ -173,7 +173,7 @@ export default function Builder() {
           {showJson && <pre className="font-mono text-code bg-canvas border border-line p-3 overflow-auto max-h-[420px]">{JSON.stringify(strategy, null, 2)}</pre>}
         </aside>
       </div>
-      <div className="border-t border-line p-4 lg:pl-[22px] lg:pr-[22px] grid grid-cols-1 gap-3">
+      <div className="border-t border-line p-4 lg:px-6 grid grid-cols-1 gap-3">
         <Section title="Preview on chart" />
         <p className="text-chip text-muted -mt-2">Synthetic sample only. The chart replays example trades and does not calculate your edited conditions.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">

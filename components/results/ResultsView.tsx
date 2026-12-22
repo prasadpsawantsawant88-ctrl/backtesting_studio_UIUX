@@ -63,7 +63,7 @@ export function ResultsView({ result }: { result: Result }) {
   const notes=Array.from(new Set<string>([...run.warnings,...result.data.quality.warnings]));
   const Body = body as any;
   return (
-    <div>
+    <div className="grid grid-cols-1 gap-3">
       {synthetic && <SyntheticRibbon />}
       {slot && createPortal(<ExportMenu result={result} runLabel={run.label} />, slot)}
       <Card>
@@ -73,7 +73,7 @@ export function ResultsView({ result }: { result: Result }) {
             {TABS.map(t=><option value={t.id} key={t.id}>{t.label}</option>)}
           </select>
         </label>
-        <div className="px-4 lg:px-[22px] py-3 border-b border-line flex flex-wrap items-center gap-x-4 gap-y-2 text-chip text-muted" aria-label="Assumptions">
+        <div className="px-4 lg:px-6 py-3 border-b border-line flex flex-wrap items-center gap-x-4 gap-y-2 text-chip text-muted" aria-label="Assumptions">
           <EvalBadge kind={evalKind(run.label)} locked={run.label === 'test'} /><strong className="text-body">{run.start.slice(0,10)} – {run.end.slice(0,10)}</strong>
           <span>Sample capital {inr(run.overview.starting_capital)}</span>
           <details><summary className="cursor-pointer underline">Execution assumptions</summary>
@@ -81,7 +81,7 @@ export function ResultsView({ result }: { result: Result }) {
           </details>
           {split && <span className="flex flex-wrap gap-[7px] ml-auto" role="group" aria-label="Evaluation segment">{result.runs.map(r => <Chip key={r.label} active={r.label === run.label} onClick={() => setLabel(r.label)}>{evalKind(r.label)}</Chip>)}</span>}
         </div>
-        <div className="px-4 pt-3 grid gap-2 text-base13">
+        <div className="px-4 lg:px-6 pt-3 grid gap-2 text-base13">
           {result.strategy_warnings.map(w=><p key={w} className="text-muted">{w}</p>)}
           {notes.length>0&&<details key={run.label}>
             <summary className="cursor-pointer text-warn">{notes.length} simulation notes · {run.trades.length} trades in this window</summary>
