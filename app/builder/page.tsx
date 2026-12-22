@@ -79,7 +79,7 @@ export default function Builder() {
     <Card>
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="p-4 lg:p-6 grid grid-cols-1 gap-5 content-start">
-          <Section title="1. Set up your strategy" />
+          <div className="flex flex-wrap gap-2 items-start justify-between"><Section title="1. Set up your strategy" /><Link className="text-primary underline text-base13" href="/library/">Back to library</Link></div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Symbol"><Input placeholder="RELIANCE.NS" value={strategy.instrument??''} onChange={e=>{setAsset(null);set({instrument:e.target.value.trim().toUpperCase()})}}/></Field>
             <Field label="Strategy name"><Input value={strategy.name ?? ''} onChange={e => set({ name: e.target.value })} /></Field>

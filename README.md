@@ -75,3 +75,9 @@ The four overview metrics open the corresponding analysis. Switch between accoun
 Choose paired rules and select Replace long rules, or edit each condition independently. The last replacement can be undone. The review panel follows edits and links back to each group. Saving creates a library version in this browser. Tracking is separate.
 
 For supported daily rules with a symbol, the two simulated closes use the same indicator evaluator as the dashboard. The separate chart replays a sample. The builder checks rule structure and key parameters only.
+
+### Phase 2H — Strategy library
+
+Search saved versions by symbol, name or rule. Favourites stay in this browser. Filters and up to three comparison selections are kept in the tab until the latest saved version changes. Select versions across filters to compare their rules, risk limits and sizing. When every selection has a distinct available source run, Compare original runs opens the performance comparison.
+
+Tracking follows daily signals without recording a fill. Deleting an original run leaves the saved definition and any sample metrics intact. The Presets view contains the editable starter catalogue.
