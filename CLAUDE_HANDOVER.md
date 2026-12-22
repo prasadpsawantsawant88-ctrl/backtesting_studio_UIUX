@@ -85,5 +85,9 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - The sidebar name and page titles use fixed Breath Demo artwork for personal use. Inter supplies digits and remains the interface font. No TTF is bundled. New titles fall back to text.
 - Production build and local Chromium layout checks passed on six routes at 375 px dark and 1366 px light.
 
+## Phase 4.7 Scan progress and completion
+- app/universe/page.tsx now shows a preparation state without precomputed final counts. The completed summary reports checked companies, successful backtests, matches and any failures. Jump to matches has a target. Cancelled scans retain Resume.
+- Production build and local Chromium checks passed for preparation, cancellation, resume, a previous completed scan alongside a newer run, jump navigation and simulated zero matches. Filters, selection, saving and tracking also passed. No live data or changes to the preview adapter. Failed-item retry was not exercised.
+
 ## Recommended Next Step
-Phase 4.7 — Clarify scan progress and completion feedback.
+Phase 4.8 — End-to-end validation of Top 100 scan and strategy discovery.

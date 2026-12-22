@@ -219,41 +219,70 @@ function Results({run}:{run:Run}){
   ;
 }
 
+function inProgress(status:string) {
+  return ['queued','scanning','running'].includes(status);
+}
+
+function phaseLabel(status:string) {
+  if(status==='running')return 'Preparing sample results';
+  if(status==='done')return 'Scan complete';
+  return STATUS[status]??status;
+}
+
+function ScanTotals({counts:c}:{counts:Counts}) {
+  return <p className="text-base13 num text-muted">
+    {c.companies_done} of {c.companies_total} companies checked · {c.backtests_ok} successful backtests · <strong className="text-text">{c.active_found===0?'No matching strategies':c.active_found===1?'1 matching strategy':c.active_found+' matching strategies'}</strong>
+    {!!c.companies_failed&&<span className="text-loss"> · {c.companies_failed} companies failed</span>}
+    {!!c.backtests_failed&&<span className="text-loss"> · {c.backtests_failed} backtests failed</span>}
+  </p>;
+}
+
 function Dashboard({ id }: { id: string }) {
   const [run, setRun] = useState<Run | null>(null); const [err, setErr] = useState<string | null>(null); const { toast } = useApp();
   const load = useCallback(() => api<Run>(`/api/universe/runs/${id}`).then(setRun).catch(e => setErr(e.message)), [id]);
   useEffect(() => { load(); }, [load]);
-  const active = run?.status === 'running' || run?.status === 'queued';
-  useEffect(() => { if (!active) return; const t = setInterval(load, 2000); return () => clearInterval(t); }, [active, load]);
+  const active = !!run&&inProgress(run.status);
+  useEffect(() => { if (!active) return; const t = setInterval(load, 500); return () => clearInterval(t); }, [active, load]);
   const act = async (path: string, ok: string) => { try { await api(path, { method: 'POST' }); toast(ok); load(); } catch (e: any) { toast(e.message, 'error'); } };
   if (err) return <Banner kind="error" title="Could not load the run">{err}</Banner>;
   if (!run) return <Loading label="Loading…" className="text-muted" />;
-  const c = run.counts; const pct = c.companies_total ? Math.round(100 * c.companies_done / c.companies_total) : 0;
-  const cur = run.current;
+  const c = run.counts;
+  const complete=run.status==='done';
+  const issues=c.companies_failed>0||c.backtests_failed>0;
+  const title=complete&&issues?'Completed with errors':phaseLabel(run.status);
   return (
-    <div className="grid gap-4 grid-cols-[minmax(0,1fr)]">
-      <details open={active||run.status!=="done"}><summary className="cursor-pointer">{STATUS[run.status]??run.status} · {c.companies_done}/{c.companies_total} companies · Run details</summary>
-      <Section title={`Run ${run.id}: ${STATUS[run.status] ?? run.status}`}>
+    <div className="grid gap-3 min-w-0">
+      <section className="rounded-card border border-line p-4 grid gap-2">
+        <div role="status" aria-atomic="true" className="grid gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {active&&<span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-primary border-t-transparent motion-safe:animate-spin"/>}
+            <h2 className="text-section font-semibold">{title}</h2>
+            <span className="text-muted text-chip">{new Date(run.created_at).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}</span>
+          </div>
+          {active?<p className="text-muted">This preview covers {c.companies_total} companies. Results will appear here automatically.</p>
+            :complete?<ScanTotals counts={c}/>
+            :<p>{run.status==='cancelled'?'Resume this scan to view the sample results.':'Check the scan details or try again.'}</p>}
+        </div>
+        <div className="flex flex-wrap items-center gap-4 text-base13">
+          {active&&<Button onClick={()=>act('/api/universe/runs/'+id+'/cancel','Scan cancelled.')}>Cancel</Button>}
+          {!active&&!complete&&<Button variant="primary" onClick={()=>act('/api/universe/runs/'+id+'/resume','Scan resumed.')}>Resume</Button>}
+          {!active&&issues&&<Button onClick={()=>act('/api/universe/runs/'+id+'/resume?retry_failed=true','Retry requested.')}>Retry failed items</Button>}
+          {complete&&c.active_found>0&&<a className="text-primary underline" href="#matches">Jump to matches</a>}
+          <Link className="text-primary underline" href="/">Tracked strategies</Link>
+        </div>
+      </section>
+      {!active&&run.status!=='cancelled'&&<details open={!complete||issues}>
+      <summary className="cursor-pointer font-semibold px-4 py-2">Scan details</summary>
+      <Section title="Scan breakdown">
         <div className="grid gap-3 grid-cols-[minmax(0,1fr)]">
-          <div><div className="flex justify-between text-chip"><span>Overall progress: {c.companies_done} / {c.companies_total} companies</span><span className="num">{pct}%</span></div>
-            <div className="h-3 bg-canvas border border-line" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-primary" style={{ width: `${pct}%` }} /></div></div>
-          <div className="flex flex-wrap gap-4"><span className="text-chip text-muted">{run.message}</span>
-          <a className="text-primary underline" href="#matches">Jump to matches</a>
-          <Link className="text-primary underline" href="/">Tracked strategies</Link></div>
           <div className="grid gap-2 grid-cols-2 md:grid-cols-4">
             <Tile label="Total companies" value={c.companies_total} /><Tile label="Completed" value={c.companies_done} /><Tile label="Remaining" value={c.companies_total - c.companies_done} /><Tile label="Elapsed" value={dur(run.elapsed_s)} />
-            <Tile label="Currently processing" value={cur.company ?? 'none'} /><Tile label="Current strategy" value={cur.strategy ?? 'none'} />
-            <Tile label="Active strategies (this company)" value={cur.active} sub={`${cur.done} / ${cur.active} completed`} /><Tile label="Active strategies found (all)" value={c.active_found} />
+            <Tile label="Matching strategies" value={c.active_found} />
             <Tile label="Backtested successfully" value={c.backtests_ok} /><Tile label="Failed backtests" value={c.backtests_failed} /><Tile label="No active strategies" value={c.companies_no_active} /><Tile label="Companies failed" value={c.companies_failed} />
-          </div>
-          <div className="flex gap-3 flex-wrap">
-            {active && <Button onClick={() => act(`/api/universe/runs/${id}/cancel`, 'Cancelling after the current backtest.')}>Cancel</Button>}
-            {!active && run.status !== 'done' && <Button variant="primary" onClick={() => act(`/api/universe/runs/${id}/resume`, 'Resuming; finished work is kept.')}>Resume</Button>}
-            {!active && (c.backtests_failed > 0 || c.companies_failed > 0) && <Button onClick={() => act(`/api/universe/runs/${id}/resume?retry_failed=true`, 'Retrying the failed items.')}>Retry failed items</Button>}
           </div>
           {run.universe?.warning && <Banner kind="warn" title="Universe note">{run.universe.warning}</Banner>}
           {run.notes.length > 0 && <Banner kind="info" title="Notes">{run.notes.slice(0, 3).join(' ')}{run.notes.length > 3 ? ` (+${run.notes.length - 3} more)` : ''}</Banner>}
-          <details open={active}><summary className="cursor-pointer font-semibold">Live status</summary>
+          <details open={active}><summary className="cursor-pointer font-semibold">Scan log</summary>
             <pre className="text-[12px] bg-canvas border border-line p-2 max-h-60 overflow-auto whitespace-pre-wrap">{run.log.slice(-40).join('\n')}</pre></details>
           <details><summary className="cursor-pointer font-semibold">Companies ({c.companies_total})</summary>
             <DataTable<RunCompany & Record<string, any>> caption="Company progress" rows={run.companies as any} rowKey={r => r.symbol} pageSizes={[25, 50, 100]} initialSort={{ key: 'rank' }}
@@ -263,7 +292,8 @@ function Dashboard({ id }: { id: string }) {
                 { key: 'done', label: 'Backtested', align: 'right', render: r => r.strategies.filter((s: RunStrategy) => s.status === 'done').length }, { key: 'failed', label: 'Failed', align: 'right', render: r => r.strategies.filter((s: RunStrategy) => s.status === 'failed').length }]} /></details>
         </div>
       </Section>
-      </details><Results key={run.id} run={run} />
+      </details>}
+      {complete&&<div id="matches" className="min-w-0 scroll-mt-4"><Results key={run.id} run={run} /></div>}
     </div>
   );
 }
@@ -273,17 +303,17 @@ type ScanSummary = { id: string; created_at: string; status: string; n_companies
 // Runs arrive newest first.
 function LatestScan({ runs }: { runs: ScanSummary[] }) {
   const last = runs.find(r => r.status === 'done');
-  const pending = (last ? runs.slice(0, runs.indexOf(last)) : runs).find(r => r.status === 'running' || r.status === 'queued');
+  const pending = (last ? runs.slice(0, runs.indexOf(last)) : runs).find(r => inProgress(r.status));
   const when = (r: ScanSummary) => new Date(r.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
   const c = last?.counts;
   const matches = c?.active_found;
   return <section aria-label="Latest scan" className="rounded-card border border-line p-4 grid gap-2 text-base13">
     <h2 className="text-section font-semibold">Latest scan</h2>
-    {pending && <p role="status" className="text-warn">Newer scan {pending.status === 'queued' ? 'waiting' : 'in progress'}{pending.counts ? ` · ${pending.counts.companies_done}/${pending.counts.companies_total} companies` : ''} · <Link className="underline" href={`/universe/?run=${pending.id}`}>View progress</Link></p>}
+    {pending && <p role="status" className="text-warn">{last?'Newer scan · ':''}{phaseLabel(pending.status)} · <Link className="underline" href={`/universe/?run=${pending.id}`}>View progress</Link></p>}
     {last ? <div className="flex flex-wrap items-center gap-3 justify-between">
       <div className="grid gap-1">
         <p className="flex flex-wrap items-center gap-2"><StatusBadge tone="good">Completed</StatusBadge><span>{when(last)}</span></p>
-        {c && <p className="text-muted num">{c.companies_done}/{c.companies_total} companies · {c.backtests_ok} backtests{matches != null && <> · <strong className="text-text">{matches === 0 ? 'No matching strategies' : `${matches} matching ${matches === 1 ? 'strategy' : 'strategies'}`}</strong></>}</p>}
+        {c && <ScanTotals counts={c}/>}
       </div>
       <Link href={`/universe/?run=${last.id}`} className="max-sm:w-full"><Button variant="primary" className="w-full">{matches === 0 ? 'Inspect scan' : 'View matches'}</Button></Link>
     </div> : <p className="text-muted">{pending ? 'No completed scan yet. Matches appear here when it finishes.' : 'No scans yet. Check the settings below, then start your first Top 100 scan.'}</p>}
@@ -310,7 +340,7 @@ function Setup() {
   const loadTop = useCallback(() => api<Top100>('/api/universe/top100').then(setTop).catch(() => setTop(null)), []);
   const loadRuns = useCallback(() => api<ScanSummary[]>('/api/universe/runs').then(r => { setRuns(r); setRunsLoaded(true); }).catch(() => {}), []);
   useEffect(() => { loadTop(); loadRuns(); }, [loadTop, loadRuns]);
-  const scanning = runs.some(r => r.status === 'running' || r.status === 'queued');
+  const scanning = runs.some(r => inProgress(r.status));
   useEffect(() => { if (!scanning) return; const t = setInterval(loadRuns, 1000); return () => clearInterval(t); }, [scanning, loadRuns]);
   const refreshing = top?.refresh?.state === 'running';
   useEffect(() => { if (!refreshing) return; const t = setInterval(loadTop, 2500); return () => clearInterval(t); }, [refreshing, loadTop]);
@@ -374,13 +404,13 @@ function Setup() {
       </Section>
       {runs.length > 0 && <Section title="Previous runs">
         <ul className="grid gap-1">{runs.map(r => <li key={r.id} className="flex gap-3 flex-wrap items-center text-[14px]"><Link className="text-primary underline" href={`/universe/?run=${r.id}`}>{new Date(r.created_at).toLocaleString('en-IN')}</Link>
-          <span className={tone(r.status)}>{STATUS[r.status] ?? r.status}</span>{r.counts && <span className="text-chip text-muted">{r.counts.companies_done}/{r.counts.companies_total} companies · {r.counts.backtests_ok} backtests · {r.counts.backtests_failed} failed</span>}</li>)}</ul></Section>}
+          <span className={tone(r.status)}>{phaseLabel(r.status)}</span>{r.status==='done' && r.counts && <span className="text-chip text-muted">{r.counts.companies_done}/{r.counts.companies_total} companies · {r.counts.backtests_ok} backtests · {r.counts.backtests_failed} failed</span>}</li>)}</ul></Section>}
     </div>
   );
 }
 
 function Inner() {
   const id = useSearchParams().get('run');
-  return id ? <div className="grid gap-3"><Link className="text-primary underline" href="/universe/">← Edit settings or open a previous scan</Link><Dashboard id={id} /></div> : <Setup />;
+  return id ? <div className="grid gap-3"><Link className="text-primary underline px-4 pt-3 w-fit" href="/universe/">← Edit settings or open a previous scan</Link><Dashboard id={id} /></div> : <Setup />;
 }
 export default function Page() { return <Suspense fallback={<Loading label="Loading…" className="text-muted p-4" />}><Inner /></Suspense>; }
