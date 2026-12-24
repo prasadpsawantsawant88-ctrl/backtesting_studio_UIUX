@@ -130,5 +130,12 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Validation: exposure tests, lint and build pass. Headless Chromium, 375 px light and 1366 px dark with seeded data: no overflow or page errors; grouping, search, no-match reset and the strategy link work.
 - Limits: the Backtest link was not exercised (seeded rows had no matching run); no physical-device or Vercel check.
 
+## Phase 6.3 Transaction history filters
+- History filters by entry type (all, buys, sells) and From/To date, together with the existing search. Shows the matching count, a reset, and a message when From is after To.
+- Each entry links to its tracked strategy, or says "No longer tracked".
+- File: components/Tracker.tsx.
+- Validation: lint and build pass. Headless Chromium, 375 px light and 1366 px dark with seeded data: filters, reset, strategy link, no overflow or page errors.
+- Limits: date fields use the browser's own format; no physical-device or Vercel check. Removal from a filtered list was not re-exercised.
+
 ## Recommended Next Step
-Phase 6D: history filters by date and side, and a link from each entry back to its strategy.
+Phase 6 is covered except partial sales, repeat purchases and fees, which need a ledger decision. Either take that up with the user or start Phase 7 (advanced analytics and research).

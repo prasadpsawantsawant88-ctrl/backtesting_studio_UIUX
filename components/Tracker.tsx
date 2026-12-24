@@ -184,20 +184,21 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
   const actions=items.filter(i=>i.state==='Buy'||i.state==='Sell').sort((a,b)=>Number(b.state==='Sell')-Number(a.state==='Sell'));
   // A fill can be removed only if it is the newest one for a strategy that is still tracked.
   const latestSale=closed.map((t,i)=>{const row=saleRow({rows,closed},t);return row&&!row.position&&closed.findIndex(x=>saleRow({rows,closed},x)?.id===row.id)===i?i:undefined});
-  const transactions=[...closed.flatMap((t,i)=>[{symbol:t.symbol,name:t.name,side:'Sell',...t.exit,undo:latestSale[i]!=null?{sale:i}:undefined},{symbol:t.symbol,name:t.name,side:'Buy',...t.entry,undo:undefined}]),...positions.map(({h})=>({symbol:h.strategy.instrument as string,name:h.strategy.name,side:'Buy',...h.position!,undo:{id:h.id}}))].sort((a,b)=>b.date.localeCompare(a.date));
+  const transactions=[...closed.flatMap((t,i)=>{const id=saleRow({rows,closed},t)?.id;return [{id,symbol:t.symbol,name:t.name,side:'Sell',...t.exit,undo:latestSale[i]!=null?{sale:i}:undefined},{id,symbol:t.symbol,name:t.name,side:'Buy',...t.entry,undo:undefined}]}),...positions.map(({h})=>({id:h.id,symbol:h.strategy.instrument as string,name:h.strategy.name,side:'Buy',...h.position!,undo:{id:h.id}}))].sort((a,b)=>b.date.localeCompare(a.date));
   const invested=positions.reduce((v,{h})=>v+h.position!.qty*h.position!.price,0);
   const pending=actions.filter(i=>i.h.reviewedDay!==day);
   const changes=useMemo(()=>rows.flatMap(h=>{const m=missed(h,day);return m?[{h,...m}]:[]}).sort((a,b)=>b.day-a.day),[rows,day]);
   const [cleared,setCleared]=useState<{h:Watch;prev?:number}[]>([]);
   const [filter,setFilter]=useState('All');
   const [query,setQuery]=useState('');
+  const [side,setSide]=useState('All'),[from,setFrom]=useState(''),[to,setTo]=useState('');
   const matches=(symbol:string,name:string)=>(symbol+' '+name).toLowerCase().includes(query.trim().toLowerCase());
   const visible=items.filter(({h,state})=>matches(h.strategy.instrument,h.strategy.name)&&(portfolio||filter==='All'||filter===state));
   const held=visible.filter(i=>i.h.position).sort((a,b)=>Number(b.state==='Sell')-Number(a.state==='Sell'));
   const watching=visible.filter(i=>!i.h.position).sort((a,b)=>Number(b.state==='Buy')-Number(a.state==='Buy'));
-  const history=transactions.filter(t=>matches(t.symbol,t.name));
+  const history=transactions.filter(t=>matches(t.symbol,t.name)&&(side==='All'||t.side===side)&&(!from||t.date>=from)&&(!to||t.date<=to));
   const sold=closed.filter(t=>matches(t.symbol,t.name));
-  const reset=()=>{setQuery('');setFilter('All')};
+  const reset=()=>{setQuery('');setFilter('All');setSide('All');setFrom('');setTo('')};
   const {toast}=useApp();
   function remove(t:{side:string;symbol?:string;qty:number;price:number;undo?:{id:string}|{sale:number}}){
     if(!t.undo||!confirm('Remove this '+(t.side==='Buy'?'purchase':'sale')+' of '+t.qty+' '+t.symbol+' at ₹'+fmt(t.price)+'? '+(t.side==='Buy'?'The holding is removed.':'The holding is reopened.')))return;
@@ -328,10 +329,23 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
       <p>{t.entry.date} at ₹{fmt(t.entry.price)} → {t.exit.date} at ₹{fmt(t.exit.price)}</p>
       <strong className={gain<0?'text-loss':'text-body'}>P&amp;L ₹{fmt(gain)} · {fmt((t.exit.price/t.entry.price-1)*100)}%</strong></div>
     })}</div>}
-    {portfolio&&tab==='Transaction history'&&<div>{!history.length?(transactions.length?'No matching transactions.':'No fills recorded.'):<>
-      <p className="text-chip text-muted">To correct a mistake, remove the newest entry for a strategy and record it again.</p>
-      {history.map((t,i)=><div key={i} className="py-3 border-b border-line flex flex-wrap items-center gap-3"><span>{t.date}</span><strong>{t.side} · {t.symbol}</strong><span>{t.name}</span><span className="ml-auto">{t.qty} × ₹{fmt(t.price)} = ₹{fmt(t.qty*t.price)}</span>
-        {t.undo&&<Button onClick={()=>remove(t)} aria-label={'Remove '+t.side.toLowerCase()+' of '+t.symbol+' on '+t.date}>Remove</Button>}</div>)}</>}
+    {portfolio&&tab==='Transaction history'&&<div>
+      {transactions.length>0&&<div className="grid gap-3 mb-3">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex gap-2" role="group" aria-label="Entry type">{['All','Buy','Sell'].map(v=><Button key={v} aria-pressed={side===v} variant={side===v?'primary':'secondary'} onClick={()=>setSide(v)}>{v==='All'?'All':v+'s'}</Button>)}</div>
+          <div className="grid grid-cols-2 gap-3 w-full sm:w-auto">
+            <Field label="From"><Input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></Field>
+            <Field label="To"><Input type="date" value={to} onChange={e=>setTo(e.target.value)}/></Field>
+          </div>
+        </div>
+        <p className="text-chip text-muted" role="status">{history.length} of {transactions.length} {transactions.length===1?'entry':'entries'}{(side!=='All'||from||to||query)&&<> · <button className="text-primary underline min-h-11" onClick={reset}>Reset filters</button></>}</p>
+        <p className="text-chip text-muted">To correct a mistake, remove the newest entry for a strategy and record it again.</p>
+      </div>}
+      {!history.length?<p>{!transactions.length?'No fills recorded.':from&&to&&from>to?'The From date is after the To date.':'No matching transactions.'}</p>:
+      history.map((t,i)=><div key={i} className="py-3 border-b border-line flex flex-wrap items-center gap-3"><span>{t.date}</span><strong>{t.side} · {t.symbol}</strong><span>{t.name}</span>
+        <div className="w-full sm:w-auto sm:ml-auto flex flex-wrap items-center justify-end gap-2"><span className="mr-auto max-sm:text-base13">{t.qty} × ₹{fmt(t.price)} = ₹{fmt(t.qty*t.price)}</span>
+          {t.id?<Link className="text-primary underline min-h-11 min-w-11 flex items-center justify-center" href={'/#holding-'+t.id} aria-label={'View '+t.symbol+' '+t.name+' on dashboard'}>View</Link>:<span className="text-muted text-base13">No longer tracked</span>}
+          {t.undo&&<Button onClick={()=>remove(t)} aria-label={'Remove '+t.side.toLowerCase()+' of '+t.symbol+' on '+t.date}>Remove</Button>}</div></div>)}
       {removed.length>0&&<details className="mt-3 text-base13"><summary className="cursor-pointer min-h-11">Removed entries · {removed.length}</summary>
         {removed.map((t,i)=><p key={i} className="py-1 text-muted">{t.side} · {t.symbol} · {t.qty} × ₹{fmt(t.price)} dated {t.date}, removed {t.removedOn.slice(0,10)}</p>)}</details>}
     </div>}
