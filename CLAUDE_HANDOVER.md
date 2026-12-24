@@ -103,5 +103,10 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Validation: lint, signal tests (new event assertions) and build pass. Headless Chromium with seeded data at 375 and 1366 px, light and dark: no overflow or errors; clear, undo, reload and review checked at 375 light.
 - Limits: reviews made before this change are remembered only for the latest one; events older than 60 sessions are not shown; no physical-device or Vercel check.
 
+## Phase 5.2 Compact tracked cards on phones
+- components/Tracker.tsx: indicator table, other rule, sample metrics and monitoring date sit in "values and rules"; collapsed below 640 px with latest values in the summary, expanded on wider screens. "See indicators" and #holding- links open it.
+- Validation: lint and build pass. Headless Chromium, 375 and 1366 px, light and dark, seeded watch-only cards: no overflow or errors; keyboard, See indicators and direct link open the detail. Five cards: about 3,060 px to 1,960 px at 375 px.
+- Limits: not checked with a recorded holding or with open state across a resize; no physical device.
+
 ## Recommended Next Step
-Phase 5.2: make the tracked card compact on phones (rule, values and actions on demand), so several strategies can be reviewed with less scrolling.
+Phase 5.3: check the holding journey (record purchase, exit pending, review, sale) with deterministic data, then missing-data and unsupported-rule states.
