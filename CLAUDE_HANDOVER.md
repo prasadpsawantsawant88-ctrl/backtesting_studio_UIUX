@@ -123,5 +123,12 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Validation: lint, signal tests and build pass. Headless Chromium at 375 px light and 1366 px dark: cancel keeps the position; purchase and sale removal in order; no overflow or errors.
 - Limits: sales recorded before this change are matched by instrument and strategy name (not exercised); behaviour after untracking a strategy not tested; no partial sales, multiple purchases per strategy or fees; no physical-device or Vercel check.
 
+## Phase 6.2 Breakdown by strategy and company
+- Portfolio has a Breakdown tab: invested, current value, open and realised profit, and share of current holding value, grouped by strategy name or by company. Each line links to the tracked strategy, and to its backtest when one exists. No return rate is calculated across cash flows.
+- Grouping by strategy uses the name, so two rule sets with the same name appear together; each line keeps its own profit.
+- Files: lib/exposure.ts, components/Exposure.tsx, components/Tracker.tsx, tests/exposure.mjs (`node --experimental-strip-types tests/exposure.mjs`).
+- Validation: exposure tests, lint and build pass. Headless Chromium, 375 px light and 1366 px dark with seeded data: no overflow or page errors; grouping, search, no-match reset and the strategy link work.
+- Limits: the Backtest link was not exercised (seeded rows had no matching run); no physical-device or Vercel check.
+
 ## Recommended Next Step
-Phase 6C: exposure and profit by strategy, with links back to the originating strategy.
+Phase 6D: history filters by date and side, and a link from each entry back to its strategy.

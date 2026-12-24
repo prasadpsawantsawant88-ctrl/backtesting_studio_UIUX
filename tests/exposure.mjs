@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {exposure} from '../lib/exposure.ts';
+const tracked=[{id:'a',symbol:'AAA',name:'RSI'},{id:'b',symbol:'AAA',name:'Trend'},{id:'c',symbol:'BBB',name:'RSI'}];
+const open=[{id:'a',symbol:'AAA',name:'RSI',qty:10,cost:100,price:110},{id:'c',symbol:'BBB',name:'RSI',qty:5,cost:200,price:180}];
+const trades=[{id:'b',symbol:'AAA',name:'Trend',qty:10,cost:100,price:115},{symbol:'ZZZ',name:'Old',qty:1,cost:50,price:40}];
+const byName=exposure(open,trades,tracked,'name');
+const rsi=byName.find(g=>g.key==='RSI');
+assert.deepEqual([rsi.invested,rsi.value,rsi.openPnl,rsi.realised,rsi.share],[2000,2000,0,0,100]);
+assert.equal(byName.find(g=>g.key==='Trend').realised,150);
+assert.equal(byName.find(g=>g.key==='Old').lines[0].id,undefined);
+const aaa=exposure(open,trades,tracked,'symbol').find(g=>g.key==='AAA');
+assert.deepEqual([aaa.value,aaa.openPnl,aaa.realised,aaa.closed,aaa.lines.length],[1100,100,150,1,2]);
+assert.deepEqual(exposure([],[],tracked,'name'),[]);
+assert.equal(exposure([],trades,tracked,'name')[0].share,0);
+console.log('Exposure totals tests passed');

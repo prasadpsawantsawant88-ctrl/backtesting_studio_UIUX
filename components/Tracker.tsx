@@ -8,6 +8,7 @@ import {useApp} from '@/lib/state';
 import {Button,Input,Field} from './ui';
 import {useBook,track,identity,update,snapshot,missed,removeFill,saleRow,fmt,LOOKBACK,type Watch} from '@/lib/portfolio';
 import type {Strategy} from '@/lib/types';
+import {Exposure} from './Exposure';
 
 export function LibraryTrack({strategy,id}:{strategy:Strategy;id:string}){
   const {toast}=useApp();
@@ -254,7 +255,7 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
         </div>)}</div>
       <p className="text-chip text-muted">Totals include all recorded fills before fees. Each tracked strategy is counted separately.</p>
       {positions.some(i=>i.state==='Sell')&&<Link className="underline text-loss" href="/#actions">Review triggered exits on the dashboard →</Link>}
-      <div className="flex flex-wrap gap-2">{['Holdings','Closed positions','Transaction history'].map(t=><Button key={t} aria-pressed={tab===t} variant={tab===t?'primary':'secondary'} onClick={()=>{setTab(t);reset()}}>{t}</Button>)}</div>
+      <div className="flex flex-wrap gap-2">{['Holdings','Breakdown','Closed positions','Transaction history'].map(t=><Button key={t} aria-pressed={tab===t} variant={tab===t?'primary':'secondary'} onClick={()=>{setTab(t);reset()}}>{t}</Button>)}</div>
     </>:<>
       <div id="actions" className="border border-line rounded-card bg-canvas p-4 grid grid-cols-1 gap-2 scroll-mt-6">
         <div className="flex flex-wrap gap-2 justify-between items-center">
@@ -317,6 +318,10 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
       {!portfolio&&watching.length>0&&<><h3 className="font-semibold">Tracked opportunities · {watching.length}</h3>{cards(watching)}</>}
       {(portfolio?positions.length>0&&!held.length:rows.length>0&&!visible.length)&&<p>No matches. <button className="underline text-primary" onClick={reset}>Reset filters</button></p>}
     </>}
+    {portfolio&&tab==='Breakdown'&&<Exposure runs={runs} matches={matches} reset={reset}
+      tracked={rows.map(h=>({id:h.id,symbol:h.strategy.instrument as string,name:h.strategy.name,scan:h.scan}))}
+      open={positions.map(({h,now})=>({id:h.id,symbol:h.strategy.instrument as string,name:h.strategy.name,qty:h.position!.qty,cost:h.position!.price,price:now.close}))}
+      trades={closed.map(t=>({id:t.id,symbol:t.symbol,name:t.name,qty:t.entry.qty,cost:t.entry.price,price:t.exit.price}))}/>}
     {portfolio&&tab==='Closed positions'&&<div>{!sold.length?(closed.length?'No matching closed positions.':'No closed positions yet.'):sold.map((t,i)=>{
       const gain=(t.exit.price-t.entry.price)*t.entry.qty;
       return <div className="py-3 border-b border-line" key={i}><strong>{t.symbol}</strong> · {t.name} · {t.entry.qty} shares
