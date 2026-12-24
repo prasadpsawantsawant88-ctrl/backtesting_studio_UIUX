@@ -115,5 +115,13 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Validation: lint, signal tests and build pass. Chromium at 375 px: record purchase, pending exit, review, reload, sale, portfolio totals (10 shares 100 to 115 = 150 realised); zero price and pre-purchase sale date rejected. Reversal note and sale summary checked at 375 light and 1366 dark.
 - Limits: unsupported-rule message not exercised in a browser; partial sales, fees and corrections are unsupported (Phase 6). Missing-data and stale states cannot occur with the synthetic series.
 
+## Phase 6.1 Correct a mistaken fill
+- Accounting decision (user, 2026-12-24): profit stays calculated per strategy. No FIFO or average-cost figure. No existing figures change.
+- Transaction history can remove the newest entry of a strategy, after a confirmation, so it can be recorded again. Removing a sale reopens the position; removing a purchase deletes it. Removals are listed under "Removed entries".
+- Storage: optional `removed` on the portfolio book and `id` on closed records in preview.portfolio.v2; no migration.
+- Files: lib/portfolio.ts, components/Tracker.tsx.
+- Validation: lint, signal tests and build pass. Headless Chromium at 375 px light and 1366 px dark: cancel keeps the position; purchase and sale removal in order; no overflow or errors.
+- Limits: sales recorded before this change are matched by instrument and strategy name (not exercised); behaviour after untracking a strategy not tested; no partial sales, multiple purchases per strategy or fees; no physical-device or Vercel check.
+
 ## Recommended Next Step
-Phase 6A: review the ledger model (multiple lots, partial sales, fees, corrections). Ask the user before choosing an accounting convention.
+Phase 6C: exposure and profit by strategy, with links back to the originating strategy.

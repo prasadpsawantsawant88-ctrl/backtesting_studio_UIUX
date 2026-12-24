@@ -6,7 +6,7 @@ import {api} from '@/lib/api';
 import {barDate,latestBar,supported,evaluate} from '@/lib/signals';
 import {useApp} from '@/lib/state';
 import {Button,Input,Field} from './ui';
-import {useBook,track,identity,update,snapshot,missed,fmt,LOOKBACK,type Watch} from '@/lib/portfolio';
+import {useBook,track,identity,update,snapshot,missed,removeFill,saleRow,fmt,LOOKBACK,type Watch} from '@/lib/portfolio';
 import type {Strategy} from '@/lib/types';
 
 export function LibraryTrack({strategy,id}:{strategy:Strategy;id:string}){
@@ -165,7 +165,7 @@ function HoldingCard({item:h,day,available,portfolio}:{item:Watch;day:number;ava
 }
 
 export function Tracker({portfolio=false}:{portfolio?:boolean}){
-  const {rows,closed}=useBook();
+  const {rows,closed,removed=[]}=useBook();
   const [day,setDay]=useState(latestBar);
   const [runs,setRuns]=useState<string[]>([]);
   const [tab,setTab]=useState('Holdings');
@@ -181,7 +181,9 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
   const total=positions.reduce((v,i)=>v+(i.now.close-i.h.position!.price)*i.h.position!.qty,0);
   const realized=closed.reduce((v,t)=>v+(t.exit.price-t.entry.price)*t.entry.qty,0);
   const actions=items.filter(i=>i.state==='Buy'||i.state==='Sell').sort((a,b)=>Number(b.state==='Sell')-Number(a.state==='Sell'));
-  const transactions=[...closed.flatMap(t=>[{symbol:t.symbol,name:t.name,side:'Sell',...t.exit},{symbol:t.symbol,name:t.name,side:'Buy',...t.entry}]),...positions.map(({h})=>({symbol:h.strategy.instrument,name:h.strategy.name,side:'Buy',...h.position!}))].sort((a,b)=>b.date.localeCompare(a.date));
+  // A fill can be removed only if it is the newest one for a strategy that is still tracked.
+  const latestSale=closed.map((t,i)=>{const row=saleRow({rows,closed},t);return row&&!row.position&&closed.findIndex(x=>saleRow({rows,closed},x)?.id===row.id)===i?i:undefined});
+  const transactions=[...closed.flatMap((t,i)=>[{symbol:t.symbol,name:t.name,side:'Sell',...t.exit,undo:latestSale[i]!=null?{sale:i}:undefined},{symbol:t.symbol,name:t.name,side:'Buy',...t.entry,undo:undefined}]),...positions.map(({h})=>({symbol:h.strategy.instrument as string,name:h.strategy.name,side:'Buy',...h.position!,undo:{id:h.id}}))].sort((a,b)=>b.date.localeCompare(a.date));
   const invested=positions.reduce((v,{h})=>v+h.position!.qty*h.position!.price,0);
   const pending=actions.filter(i=>i.h.reviewedDay!==day);
   const changes=useMemo(()=>rows.flatMap(h=>{const m=missed(h,day);return m?[{h,...m}]:[]}).sort((a,b)=>b.day-a.day),[rows,day]);
@@ -196,6 +198,11 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
   const sold=closed.filter(t=>matches(t.symbol,t.name));
   const reset=()=>{setQuery('');setFilter('All')};
   const {toast}=useApp();
+  function remove(t:{side:string;symbol?:string;qty:number;price:number;undo?:{id:string}|{sale:number}}){
+    if(!t.undo||!confirm('Remove this '+(t.side==='Buy'?'purchase':'sale')+' of '+t.qty+' '+t.symbol+' at ₹'+fmt(t.price)+'? '+(t.side==='Buy'?'The holding is removed.':'The holding is reopened.')))return;
+    try{removeFill(t.undo);toast('Entry removed. You can record it again from the dashboard.')}
+    catch(e:any){toast(e.message,'error')}
+  }
   function review(h:Watch){
     try{update(h,h.reviewedDay===day?'reopen':'acknowledge',undefined,day)}
     catch(e:any){toast(e.message,'error')}
@@ -316,6 +323,12 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
       <p>{t.entry.date} at ₹{fmt(t.entry.price)} → {t.exit.date} at ₹{fmt(t.exit.price)}</p>
       <strong className={gain<0?'text-loss':'text-body'}>P&amp;L ₹{fmt(gain)} · {fmt((t.exit.price/t.entry.price-1)*100)}%</strong></div>
     })}</div>}
-    {portfolio&&tab==='Transaction history'&&<div>{!history.length?(transactions.length?'No matching transactions.':'No fills recorded.'):history.map((t,i)=><div key={i} className="py-3 border-b border-line flex flex-wrap gap-3"><span>{t.date}</span><strong>{t.side} · {t.symbol}</strong><span>{t.name}</span><span className="ml-auto">{t.qty} × ₹{fmt(t.price)} = ₹{fmt(t.qty*t.price)}</span></div>)}</div>}
+    {portfolio&&tab==='Transaction history'&&<div>{!history.length?(transactions.length?'No matching transactions.':'No fills recorded.'):<>
+      <p className="text-chip text-muted">To correct a mistake, remove the newest entry for a strategy and record it again.</p>
+      {history.map((t,i)=><div key={i} className="py-3 border-b border-line flex flex-wrap items-center gap-3"><span>{t.date}</span><strong>{t.side} · {t.symbol}</strong><span>{t.name}</span><span className="ml-auto">{t.qty} × ₹{fmt(t.price)} = ₹{fmt(t.qty*t.price)}</span>
+        {t.undo&&<Button onClick={()=>remove(t)} aria-label={'Remove '+t.side.toLowerCase()+' of '+t.symbol+' on '+t.date}>Remove</Button>}</div>)}</>}
+      {removed.length>0&&<details className="mt-3 text-base13"><summary className="cursor-pointer min-h-11">Removed entries · {removed.length}</summary>
+        {removed.map((t,i)=><p key={i} className="py-1 text-muted">{t.side} · {t.symbol} · {t.qty} × ₹{fmt(t.price)} dated {t.date}, removed {t.removedOn.slice(0,10)}</p>)}</details>}
+    </div>}
   </section>
 }
