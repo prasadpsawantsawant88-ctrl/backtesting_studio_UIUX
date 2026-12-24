@@ -1,9 +1,9 @@
 import {useEffect,useState} from 'react';
-import {barDate,evaluate,latestBar,supported} from './signals';
+import {barDate,entrySince,evaluate,latestBar,missedEvents,supported} from './signals';
 import type {Strategy} from './types';
 
 export type Fill={date:string;price:number;qty:number};
-export type Watch={id:string;scan?:string;strategy:Strategy;since:number;reviewedDay?:number;legacy?:boolean;position?:Fill;cagr?:number;sharpe?:number;drawdown?:number};
+export type Watch={id:string;scan?:string;strategy:Strategy;since:number;reviewedDay?:number;acked?:number[];seenDay?:number;legacy?:boolean;position?:Fill;cagr?:number;sharpe?:number;drawdown?:number};
 type Closed={symbol:string;name:string;entry:Fill;exit:Fill};
 type Book={rows:Watch[];closed:Closed[]};
 const key='preview.portfolio.v2',event='portfolio-change';
@@ -34,13 +34,16 @@ export function track(w:Watch){
   if(data.rows.some(x=>identity(x.strategy)===identity(w.strategy)))throw Error('Already tracked on the dashboard.');
   commit({...data,rows:[w,...data.rows]});
 }
-export function update(w:Watch,action:'remove'|'review'|'buy'|'sell'|'acknowledge'|'reopen',fill?:Fill,day?:number){
+export function update(w:Watch,action:'remove'|'review'|'buy'|'sell'|'acknowledge'|'reopen'|'seen',fill?:Fill,day?:number){
   const data=book(),row=data.rows.find(x=>x.id===w.id);
   if(!row||JSON.stringify(row.position)!==JSON.stringify(w.position))throw Error('Position changed. Review it again.');
   if(action==='acknowledge'||action==='reopen'){
     if(day!==latestBar())throw Error('A new close is available. Refresh your signals.');
-    if(action==='acknowledge')row.reviewedDay=day;
+    row.acked=(row.acked??[]).filter(d=>d!==day).slice(-59);
+    if(action==='acknowledge'){row.reviewedDay=day;row.acked.push(day!)}
     else delete row.reviewedDay;
+  }else if(action==='seen'){
+    if(day==null)delete row.seenDay;else row.seenDay=day;
   }else if(action==='remove'){
     if(row.position)throw Error('Record a sale before removing this holding.');
     data.rows=data.rows.filter(x=>x.id!==row.id);
@@ -71,6 +74,23 @@ export function snapshot(h:Watch,day:number){
     if(series.bar(i).sell){exit=i;break}
   }
   const state=h.position?(exit!=null?'Sell':'Hold'):now.buy&&!now.sell?'Buy':'Waiting';
-  return {series,now,exit,state};
+  const since=state==='Buy'?entrySince(series,day):undefined;
+  return {series,now,exit,state,since};
+}
+export const LOOKBACK=60;
+// Signals that fired between visits on watch-only items. Holdings keep their exit pending instead.
+export function missed(h:Watch,day:number){
+  if(h.position)return null;
+  const after=Math.max(h.since,h.seenDay??0,day-LOOKBACK-1);
+  if(after>=day-1)return null;
+  const series=evaluate(h.strategy,after,day);
+  // A run that is still true today is already listed as today's signal.
+  const bar=series.bar(day),current=bar.buy&&!bar.sell?entrySince(series,day):day+1;
+  const events=missedEvents(series,after,day,h.acked).filter(e=>e.kind!=='entry'||e.day<current);
+  if(!events.length)return null;
+  const event=[...events].reverse().find(e=>e.kind==='entry')??events[events.length-1];
+  let reversed:number|undefined;
+  if(event.kind==='entry')for(let i=event.day+1;i<=day;i++)if(series.bar(i).sell){reversed=i;break}
+  return {...event,reversed,others:events.length-1,close:series.bar(event.day).close,latest:series.bar(day).close};
 }
 export const fmt=(n?:number)=>n==null?'—':n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});

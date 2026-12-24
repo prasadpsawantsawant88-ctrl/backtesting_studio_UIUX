@@ -94,5 +94,14 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Production build and indicator tests passed. Checked 14 main views at 375 px and desktop in each theme and all eight results tabs in mobile light and collapsed desktop dark. The design archive and legacy redirect received smoke checks only.
 - Tested scan cancellation, resume, simulated zero matches, filters, two-run comparison, detailed results and back navigation, library saving, tracking, portfolio isolation, two-page history and single and multiple backtests. Local Chromium with synthetic data. No physical-device or failed-item retry validation. Wide tables and the monthly heatmap scroll inside their panels.
 
+## Phase 5.1 Earlier signals and repeat matches
+- Problem: a watch-only entry signal showed only on the day it fired; a level rule that stayed true read as a new trigger every day.
+- Dashboard now lists uncleared false-to-true events from the last 60 simulated sessions (after tracking began), with close then and latest, reversal date, Clear, Clear all and Undo. Holdings keep their existing pending-exit behaviour.
+- Repeat matches say "true since". Cards show "Monitored since" and explain an exit match when nothing is held. Rule evaluation is unchanged.
+- Storage: optional `acked` and `seenDay` on each Watch in preview.portfolio.v2; existing entries need no migration. Events clear only on request, so revisits do not reset them.
+- Files: lib/signals.ts, lib/portfolio.ts, components/Tracker.tsx, tests/signals.mjs.
+- Validation: lint, signal tests (new event assertions) and build pass. Headless Chromium with seeded data at 375 and 1366 px, light and dark: no overflow or errors; clear, undo, reload and review checked at 375 light.
+- Limits: reviews made before this change are remembered only for the latest one; events older than 60 sessions are not shown; no physical-device or Vercel check.
+
 ## Recommended Next Step
-Phase 5 — Saved strategy monitoring and daily review.
+Phase 5.2: make the tracked card compact on phones (rule, values and actions on demand), so several strategies can be reviewed with less scrolling.

@@ -95,3 +95,22 @@ export function evaluate(s:Strategy,from:number,to:number){
   };
   return {entry:entry.text,exit:exit.text,bar};
 }
+
+type Series=ReturnType<typeof evaluate>;
+const entryOn=(s:Series,i:number)=>{const b=s.bar(i);return b.buy&&!b.sell};
+// Closes after `after` and before `day` where a rule turned from false to true.
+export function missedEvents(series:Series,after:number,day:number,skip:number[]=[]){
+  const events:{day:number;kind:'entry'|'exit'}[]=[];
+  for(let i=after+1;i<day;i++){
+    if(skip.includes(i))continue;
+    if(entryOn(series,i)&&!entryOn(series,i-1))events.push({day:i,kind:'entry'});
+    else if(series.bar(i).sell&&!series.bar(i-1).sell)events.push({day:i,kind:'exit'});
+  }
+  return events;
+}
+// First close of the unbroken run of entry matches ending on `day`.
+export function entrySince(series:Series,day:number){
+  let i=day;
+  while(i>day-250&&entryOn(series,i-1))i--;
+  return i;
+}
