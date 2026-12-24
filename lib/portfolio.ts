@@ -75,7 +75,9 @@ export function snapshot(h:Watch,day:number){
   }
   const state=h.position?(exit!=null?'Sell':'Hold'):now.buy&&!now.sell?'Buy':'Waiting';
   const since=state==='Buy'?entrySince(series,day):undefined;
-  return {series,now,exit,state,since};
+  let reentry:number|undefined;
+  if(exit!=null)for(let i=exit+1;i<=day;i++){const b=series.bar(i);if(b.buy&&!b.sell){reentry=i;break}}
+  return {series,now,exit,state,since,reentry};
 }
 export const LOOKBACK=60;
 // Signals that fired between visits on watch-only items. Holdings keep their exit pending instead.

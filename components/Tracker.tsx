@@ -14,7 +14,8 @@ export function LibraryTrack({strategy,id}:{strategy:Strategy;id:string}){
   const {rows}=useBook();
   const found=rows.find(r=>identity(r.strategy)===identity(strategy));
   if(found)return <Link className="text-primary underline" href={'/#holding-'+found.id}>View on dashboard</Link>;
-  if(!strategy.instrument||!supported(strategy)||strategy.timeframe!=='1d')return null;
+  if(!strategy.instrument)return null;
+  if(!supported(strategy)||strategy.timeframe!=='1d')return <p className="text-chip text-muted basis-full">Dashboard tracking supports daily, long-only SMA, EMA, RSI and MACD rules without risk stops. Adjust a copy in the builder to track it.</p>;
   return <Button variant="primary" onClick={()=>{try{track({id:strategy.sourceRun||'library-'+id,strategy,since:latestBar(),...strategy.scanSnapshot});toast('Tracking on dashboard. No purchase recorded.')}catch(e:any){toast(e.message,'error')}}}>Track on dashboard</Button>
 }
 
@@ -67,9 +68,12 @@ function FillForm({h,close,day,price}:{h:Watch;close:()=>void;day:number;price:n
   const [date,setDate]=useState(barDate(day)),[qty,setQty]=useState(String(h.position?.qty||1)),[value,setValue]=useState('');
   const [error,setError]=useState('');
   const side=h.position?'sale':'purchase';
+  const {toast}=useApp();
+  const n=Number(qty),v=Number(value),amount=n>0&&v>0?n*v:null;
+  const gain=h.position&&amount!=null?(v-h.position.price)*n:null;
   return <form className="grid gap-3 bg-canvas p-3" onSubmit={e=>{
     e.preventDefault();
-    try{update(h,h.position?'sell':'buy',{qty:Number(qty),price:Number(value),date});close()}catch(e:any){setError(e.message)}
+    try{update(h,h.position?'sell':'buy',{qty:n,price:v,date});toast('Simulated '+side+' recorded: '+n+' '+h.strategy.instrument+' at ₹'+fmt(v)+'.');close()}catch(e:any){setError(e.message)}
   }}>
     <strong>Record {side} · {h.strategy.instrument}</strong>
     <p className="text-base13">Record a completed demo fill only. No order will be sent. Demo close ₹{fmt(price)}.</p>
@@ -78,6 +82,7 @@ function FillForm({h,close,day,price}:{h:Watch;close:()=>void;day:number;price:n
       <Field label="Shares"><Input type="number" required min="1" step="1" disabled={!!h.position} value={qty} onChange={e=>setQty(e.target.value)}/></Field>
       <Field label="Fill price (₹)"><Input type="number" required min="0.01" step="0.01" value={value} onChange={e=>setValue(e.target.value)}/></Field>
     </div>
+    {amount!=null&&<p role="status" className="text-base13">{n} × ₹{fmt(v)} = <strong>₹{fmt(amount)}</strong>{gain!=null&&<> · Realised {gain<0?'loss':'gain'} before fees <strong className={gain<0?'text-loss':'text-gain'}>₹{fmt(Math.abs(gain))}</strong></>}</p>}
     {error&&<p role="alert" className="text-loss">{error}</p>}
     <div className="flex flex-wrap gap-2"><Button type="submit" variant="primary">Confirm {side}</Button><Button type="button" onClick={close}>Cancel</Button></div>
   </form>
@@ -102,7 +107,7 @@ function HoldingCard({item:h,day,available,portfolio}:{item:Watch;day:number;ava
   // Cards mount after browser storage loads, so the width is known here.
   const [open,setOpen]=useState(()=>window.matchMedia('(min-width:640px)').matches);
   const {toast,setAsset,setStrategy}=useApp();
-  const {series,now,exit,state,since}=useMemo(()=>snapshot(h,future??day),[h,future,day]);
+  const {series,now,exit,state,since,reentry}=useMemo(()=>snapshot(h,future??day),[h,future,day]);
   const p=h.position;
   const pnl=p?(now.close-p.price)*p.qty:0;
 
@@ -129,6 +134,7 @@ function HoldingCard({item:h,day,available,portfolio}:{item:Watch;day:number;ava
       <p>Demo close ₹{fmt(now.close)} · Open P&amp;L <strong className={pnl>=0?'text-gain':'text-loss'}>₹{fmt(pnl)} ({fmt((now.close/p.price-1)*100)}%)</strong></p></div>:<p className="text-base13">No position · Demo close ₹{fmt(now.close)}</p>}
     <p className="text-base13"><strong>{exit!=null?'Exit triggered '+barDate(exit):state==='Buy'?(since!<now.day?'Entry still true · first met '+barDate(since!):'Entry triggered '+barDate(now.day)):p?'Exit rule':'Entry rule'}</strong> · {p?series.exit:series.entry}</p>
     {!p&&now.sell&&<p className="text-base13">Exit rule is met at this close. No holding is recorded, so there is nothing to sell.</p>}
+    {reentry!=null&&<p className="text-base13 text-warn">The entry rule matched again on {barDate(reentry)}, after this exit. The {barDate(exit!)} exit stays listed while you hold the position.</p>}
     <details className="evidence text-base13" open={open} onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary className="cursor-pointer min-h-11 flex flex-wrap items-center gap-x-2 border-t border-line">
       <span className="font-semibold text-primary">{open?'Hide':'Show'} values and rules</span>

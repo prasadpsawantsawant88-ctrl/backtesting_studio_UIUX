@@ -108,5 +108,12 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Validation: lint and build pass. Headless Chromium, 375 and 1366 px, light and dark, seeded watch-only cards: no overflow or errors; keyboard, See indicators and direct link open the detail. Five cards: about 3,060 px to 1,960 px at 375 px.
 - Limits: not checked with a recorded holding or with open state across a resize; no physical device.
 
+## Phase 5.3 Holding journey
+- Fill form shows total and, for sales, realised gain or loss before fees; a toast confirms the record.
+- A held card says when the entry rule matched again after the pending exit (snapshot.reentry). Signal rules unchanged.
+- Library explains why tracking is unavailable for unsupported rules that have an instrument.
+- Validation: lint, signal tests and build pass. Chromium at 375 px: record purchase, pending exit, review, reload, sale, portfolio totals (10 shares 100 to 115 = 150 realised); zero price and pre-purchase sale date rejected. Reversal note and sale summary checked at 375 light and 1366 dark.
+- Limits: unsupported-rule message not exercised in a browser; partial sales, fees and corrections are unsupported (Phase 6). Missing-data and stale states cannot occur with the synthetic series.
+
 ## Recommended Next Step
-Phase 5.3: check the holding journey (record purchase, exit pending, review, sale) with deterministic data, then missing-data and unsupported-rule states.
+Phase 6A: review the ledger model (multiple lots, partial sales, fees, corrections). Ask the user before choosing an accounting convention.
