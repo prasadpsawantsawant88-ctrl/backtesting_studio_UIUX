@@ -137,5 +137,12 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Validation: lint and build pass. Headless Chromium, 375 px light and 1366 px dark with seeded data: filters, reset, strategy link, no overflow or page errors.
 - Limits: date fields use the browser's own format; no physical-device or Vercel check. Removal from a filtered list was not re-exercised.
 
+## Phase 7.1 Check before comparing
+- Compare shows where rows differ in company, period, test stage, starting capital or charges, and lists rows with fewer than 5 trades. Missing values read "not recorded".
+- Runs sharing a strategy and company are numbered by age in the run picker, table and curves. Window column uses the same stage names as Results.
+- Files: lib/comparability.ts, app/compare/page.tsx, lib/api.ts (preview compare rows now carry commission and slippage rates), tests/comparability.mjs (`node --experimental-strip-types tests/comparability.mjs`).
+- Validation: comparability tests, lint and build pass. Headless Chromium, 375 px light and 1366 px dark: different companies, a split run with a long name, a repeated run, open a result and return; no overflow or page errors.
+- Limits: differing capital and charges are covered by tests only, since preview samples share them; six selected runs, different currencies, adjusted-price settings and benchmarks not checked; no physical-device or Vercel check.
+
 ## Recommended Next Step
-Phase 6 is covered except partial sales, repeat purchases and fees, which need a ledger decision. Either take that up with the user or start Phase 7 (advanced analytics and research).
+Phase 7: recovery duration on Results (drawdown episodes are already stored), then exports check (7D). Ledger features (partial sales, repeat purchases, fees) still need the user's decision.

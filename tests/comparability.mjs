@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {differences,runNames} from '../lib/comparability.ts';
+const base={id:'a',window:'full',instrument:'AAA',start:'2024-01-01',end:'2025-12-31',starting_capital:100000,commission_rate:0.001,slippage_rate:0.0005,n_trades:9};
+const name=id=>id;
+assert.deepEqual(differences([base,{...base,id:'b'}],name),[]);
+const titles=differences([base,{...base,id:'b',window:'test',instrument:'BBB',end:'2025-06-30',starting_capital:50000,commission_rate:0.002,n_trades:0}],name).map(d=>d.title);
+assert.deepEqual(titles,['Companies differ','Periods differ','Test stages are mixed','Starting capital differs','Charges differ','Fewer than 5 trades']);
+assert.match(differences([base,{...base,id:'b',starting_capital:undefined}],name)[0].detail,/not recorded/);
+const names=runNames([{id:'2',name:'RSI',instrument:'AAA',created_at:'2026-02'},{id:'1',name:'RSI',instrument:'AAA',created_at:'2026-01'},{id:'3',name:'RSI',instrument:'BBB',created_at:'2026-01'}]);
+assert.deepEqual(names,{1:'RSI on AAA · run 1',2:'RSI on AAA · run 2',3:'RSI on BBB'});
+console.log('Comparability tests passed');

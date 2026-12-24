@@ -247,6 +247,8 @@ async function handle(path: string, method: string, b: Item) {
                   ...metrics(w),
                   id: key,
                   evaluation: r.evaluation.mode,
+                  commission_rate: r.assumptions.commission_rate_per_side,
+                  slippage_rate: r.assumptions.slippage_rate_per_side,
                 }));
               }),
             )
