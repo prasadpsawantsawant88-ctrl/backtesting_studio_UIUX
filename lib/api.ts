@@ -16,9 +16,17 @@ function fixture(name: string) {
 const now = () => new Date().toISOString();
 const uid = () => Math.random().toString(36).slice(2, 11);
 function read(key: string, fallback: any = []) {
-  return (
-    JSON.parse(localStorage.getItem('preview.' + key) ?? 'null') ?? fallback
-  );
+  const raw = localStorage.getItem('preview.' + key);
+  if (raw == null) return fallback;
+  try {
+    const value = JSON.parse(raw) ?? fallback;
+    if (Array.isArray(fallback) && !Array.isArray(value)) throw Error('Not a list');
+    return Array.isArray(value) ? value.filter(Boolean) : value;
+  } catch {
+    // Keep the unreadable text so nothing is lost when this list is next saved.
+    localStorage.setItem('preview.' + key + '.unreadable', raw);
+    return fallback;
+  }
 }
 function save(key: string, value: any) {
   localStorage.setItem('preview.' + key, JSON.stringify(value));

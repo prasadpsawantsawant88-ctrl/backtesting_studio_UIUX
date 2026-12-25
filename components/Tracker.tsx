@@ -6,7 +6,7 @@ import {api} from '@/lib/api';
 import {barDate,latestBar,supported,evaluate} from '@/lib/signals';
 import {useApp} from '@/lib/state';
 import {Button,Input,Field} from './ui';
-import {useBook,track,identity,update,snapshot,missed,removeFill,saleRow,fmt,LOOKBACK,type Watch} from '@/lib/portfolio';
+import {useBook,track,identity,update,snapshot,missed,removeFill,saleRow,fmt,LOOKBACK,rowProblem,lastClose,validFill,salesOf,totals,overlaps,storedText,startOver,type Watch} from '@/lib/portfolio';
 import type {Strategy} from '@/lib/types';
 import {Exposure} from './Exposure';
 
@@ -65,21 +65,23 @@ export function TrackButton({id,scan,canTrack=true}:{id:string;scan:string;canTr
   </div>
 }
 
-function FillForm({h,close,day,price}:{h:Watch;close:()=>void;day:number;price:number}){
+function FillForm({h,close,day,price}:{h:Watch;close:()=>void;day:number;price?:number}){
   const [date,setDate]=useState(barDate(day)),[qty,setQty]=useState(String(h.position?.qty||1)),[value,setValue]=useState('');
   const [error,setError]=useState('');
   const side=h.position?'sale':'purchase';
   const {toast}=useApp();
+  const data=useBook();
+  const lastExit=salesOf(data,h).reduce((a,t)=>t.exit.date>a?t.exit.date:a,'2020-01-06');
   const n=Number(qty),v=Number(value),amount=n>0&&v>0?n*v:null;
   const gain=h.position&&amount!=null?(v-h.position.price)*n:null;
-  return <form className="grid gap-3 bg-canvas p-3" onSubmit={e=>{
+  return <form noValidate className="grid gap-3 bg-canvas p-3" onSubmit={e=>{
     e.preventDefault();
     try{update(h,h.position?'sell':'buy',{qty:n,price:v,date});toast('Simulated '+side+' recorded: '+n+' '+h.strategy.instrument+' at ₹'+fmt(v)+'.');close()}catch(e:any){setError(e.message)}
   }}>
     <strong>Record {side} · {h.strategy.instrument}</strong>
-    <p className="text-base13">Record a completed demo fill only. No order will be sent. Demo close ₹{fmt(price)}.</p>
+    <p className="text-base13">Record a completed demo fill only. No order will be sent.{price!=null&&' Demo close ₹'+fmt(price)+'.'}</p>
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-      <Field label="Fill date"><Input type="date" required min={h.position?.date||'2020-01-06'} max={barDate(day)} value={date} onChange={e=>setDate(e.target.value)}/></Field>
+      <Field label="Fill date"><Input type="date" required min={h.position?.date||lastExit} max={barDate(day)} value={date} onChange={e=>setDate(e.target.value)}/></Field>
       <Field label="Shares"><Input type="number" required min="1" step="1" disabled={!!h.position} value={qty} onChange={e=>setQty(e.target.value)}/></Field>
       <Field label="Fill price (₹)"><Input type="number" required min="0.01" step="0.01" value={value} onChange={e=>setValue(e.target.value)}/></Field>
     </div>
@@ -142,7 +144,7 @@ function HoldingCard({item:h,day,available,portfolio}:{item:Watch;day:number;ava
       {!open&&<span className="text-muted num">{now.values.map(v=>v.name+' '+fmt(v.current)).join(' · ')}</span>}
     </summary>
     <div className="grid grid-cols-1 gap-3 pt-1">
-    {!p&&<p className="text-chip text-muted">Monitored since {barDate(h.since)}</p>}
+    <p className="text-chip text-muted">{h.trackedSince!=null?'Tracked since '+barDate(h.trackedSince):'Monitored since '+barDate(h.since)}</p>
     <table className="w-full table-fixed text-base13 max-sm:text-[12px]"><thead className="text-chip text-muted"><tr><th className="text-left">Indicator</th><th className="text-right">Previous<br/><time dateTime={barDate(now.day-1)}>{shortDate(now.day-1)}</time></th><th className="text-right">Latest<br/><time dateTime={barDate(now.day)}>{shortDate(now.day)}</time></th><th className="text-right">Change</th></tr></thead>
       <tbody>{now.values.map(v=><tr key={v.name} className="border-t border-line"><th className="text-left font-normal py-2">{v.name}</th><td className="text-right num">{fmt(v.previous)}</td><td className="text-right font-semibold num">{fmt(v.current)}</td><td className="text-right num">{v.current>v.previous?'+':''}{fmt(v.current-v.previous)}</td></tr>)}</tbody>
     </table>
@@ -165,8 +167,34 @@ function HoldingCard({item:h,day,available,portfolio}:{item:Watch;day:number;ava
   </article>
 }
 
+// A strategy that cannot be evaluated gets no signal, only the facts that are still known and ways out.
+function BrokenCard({item:h,reason,day}:{item:Watch;reason:string;day:number}){
+  const [form,setForm]=useState(false);
+  const {toast}=useApp();
+  const p=h.position,readable=validFill(p),close=lastClose(h,day);
+  const symbol=String(h.strategy.instrument??'Unknown company');
+  function act(){
+    try{
+      if(p){if(confirm('Remove the unreadable purchase record for '+symbol+'? A note of it is kept under Removed entries.'))removeFill({id:h.id})}
+      else if(confirm('Stop tracking '+symbol+'? Past transactions are kept.')){update(h,'remove');toast('Stopped tracking '+symbol+'.')}
+    }catch(e:any){toast(e.message,'error')}
+  }
+  return <article id={'holding-'+h.id} className="border border-line rounded-card p-4 grid grid-cols-1 gap-2 min-w-0 scroll-mt-4 text-base13">
+    <h4 className="font-semibold">{symbol} · {String(h.strategy.name??'Unnamed strategy')}</h4>
+    <p className="text-warn">No signal: {reason}</p>
+    {readable&&<p>Holding: {p!.qty} shares at ₹{fmt(p!.price)} · {p!.date}{close!=null?' · demo close ₹'+fmt(close)+'. Watch this exit yourself.':'. No price is available, so it is left out of current value.'}</p>}
+    <details><summary className="cursor-pointer min-h-11 flex items-center text-primary">Show saved settings</summary><pre className="text-code whitespace-pre-wrap [overflow-wrap:anywhere] bg-canvas p-2 max-h-64 overflow-auto">{JSON.stringify(h.strategy,null,2)}</pre></details>
+    {form?<FillForm h={h} day={day} price={close} close={()=>setForm(false)}/>:<div className="flex flex-wrap gap-3 items-center">
+      {readable&&<Button variant="primary" onClick={()=>setForm(true)}>Mark sold</Button>}
+      {!readable&&<Button onClick={act}>{p?'Remove purchase record':'Stop tracking'}</Button>}
+      <Link className="text-primary underline min-h-11 flex items-center" href="/builder/">Build a replacement</Link>
+    </div>}
+  </article>
+}
+
 export function Tracker({portfolio=false}:{portfolio?:boolean}){
-  const {rows,closed,removed=[]}=useBook();
+  const data=useBook();
+  const {rows,closed,removed=[],unread,corrupt}=data;
   const [day,setDay]=useState(latestBar);
   const [runs,setRuns]=useState<string[]>([]);
   const [tab,setTab]=useState('Holdings');
@@ -177,17 +205,27 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
     const timer=setInterval(refresh,60000);
     return ()=>{window.removeEventListener('focus',refresh);clearInterval(timer)}
   },[]);
-  const items=useMemo(()=>rows.map(h=>({h,...snapshot(h,day)})),[rows,day]);
+  // Each strategy is evaluated on its own, so one bad record cannot take down the page.
+  const {items,broken}=useMemo(()=>{
+    const items:({h:Watch}&ReturnType<typeof snapshot>)[]=[],broken:{h:Watch;reason:string}[]=[];
+    for(const h of rows){
+      try{
+        const reason=rowProblem(h);
+        if(reason)broken.push({h,reason});
+        else items.push({h,...snapshot(h,day)});
+      }catch{broken.push({h,reason:'These rules could not be calculated.'})}
+    }
+    return {items,broken};
+  },[rows,day]);
+  const holdings=useMemo(()=>rows.filter(h=>validFill(h.position)).map(h=>({h,close:lastClose(h,day)})),[rows,day]);
   const positions=items.filter(i=>i.h.position);
-  const total=positions.reduce((v,i)=>v+(i.now.close-i.h.position!.price)*i.h.position!.qty,0);
-  const realized=closed.reduce((v,t)=>v+(t.exit.price-t.entry.price)*t.entry.qty,0);
+  const sum=totals(holdings.map(({h,close})=>({qty:h.position!.qty,price:h.position!.price,close})),closed);
   const actions=items.filter(i=>i.state==='Buy'||i.state==='Sell').sort((a,b)=>Number(b.state==='Sell')-Number(a.state==='Sell'));
   // A fill can be removed only if it is the newest one for a strategy that is still tracked.
   const latestSale=closed.map((t,i)=>{const row=saleRow({rows,closed},t);return row&&!row.position&&closed.findIndex(x=>saleRow({rows,closed},x)?.id===row.id)===i?i:undefined});
-  const transactions=[...closed.flatMap((t,i)=>{const id=saleRow({rows,closed},t)?.id;return [{id,symbol:t.symbol,name:t.name,side:'Sell',...t.exit,undo:latestSale[i]!=null?{sale:i}:undefined},{id,symbol:t.symbol,name:t.name,side:'Buy',...t.entry,undo:undefined}]}),...positions.map(({h})=>({id:h.id,symbol:h.strategy.instrument as string,name:h.strategy.name,side:'Buy',...h.position!,undo:{id:h.id}}))].sort((a,b)=>b.date.localeCompare(a.date));
-  const invested=positions.reduce((v,{h})=>v+h.position!.qty*h.position!.price,0);
+  const transactions=[...closed.flatMap((t,i)=>{const id=saleRow({rows,closed},t)?.id;return [{id,symbol:t.symbol,name:t.name,side:'Sell',...t.exit,undo:latestSale[i]!=null?{sale:i}:undefined},{id,symbol:t.symbol,name:t.name,side:'Buy',...t.entry,undo:undefined}]}),...holdings.map(({h})=>({id:h.id,symbol:String(h.strategy.instrument??'Unknown company'),name:String(h.strategy.name??'Unnamed strategy'),side:'Buy',date:h.position!.date,qty:h.position!.qty,price:h.position!.price,undo:{id:h.id}}))].sort((a,b)=>b.date.localeCompare(a.date));
   const pending=actions.filter(i=>i.h.reviewedDay!==day);
-  const changes=useMemo(()=>rows.flatMap(h=>{const m=missed(h,day);return m?[{h,...m}]:[]}).sort((a,b)=>b.day-a.day),[rows,day]);
+  const changes=useMemo(()=>items.flatMap(({h})=>{try{const m=missed(h,day);return m?[{h,...m}]:[]}catch{return []}}).sort((a,b)=>b.day-a.day),[items,day]);
   const [cleared,setCleared]=useState<{h:Watch;prev?:number}[]>([]);
   const [filter,setFilter]=useState('All');
   const [query,setQuery]=useState('');
@@ -232,11 +270,12 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
   },[rows.length]);
   const cards=(list:typeof items)=><div className="grid grid-cols-1 xl:grid-cols-2 gap-4">{list.map(({h})=><HoldingCard key={h.id+day+!!h.position} item={h} day={day} portfolio={portfolio} available={runs.includes(h.id)}/>)}</div>;
   const kpis=[
-    ['Invested','₹'+fmt(invested),positions.length+(positions.length===1?' open position':' open positions')],
-    ['Current value','₹'+fmt(invested+total),'At simulated close'],
-    ['Open P&L','₹'+fmt(total),invested?fmt(total/invested*100)+'% on cost':'No holdings'],
-    ['Realized P&L','₹'+fmt(realized),closed.length+(closed.length===1?' closed position':' closed positions')]
-  ];
+    ['Invested','₹'+fmt(sum.invested),holdings.length+(holdings.length===1?' open position':' open positions'),null],
+    ['Current value','₹'+fmt(sum.value),sum.unpriced?sum.unpriced+' without a price, left out':'At simulated close',null],
+    ['Open P&L','₹'+fmt(sum.open),sum.openPct!=null?fmt(sum.openPct)+'% on cost':'No holdings',sum.open],
+    ['Realized P&L','₹'+fmt(sum.realised),closed.length+(closed.length===1?' closed position':' closed positions'),sum.realised],
+    ['Total P&L','₹'+fmt(sum.total),'Open plus realized, before fees',sum.total]
+  ] as const;
   const signalLabels:Record<string,string>={Sell:'Exit triggered',Buy:'Entry triggered',Hold:'Holding',Waiting:'Watching'};
   return <section className="p-4 lg:p-6 grid grid-cols-1 gap-5 [&:not(:last-child)]:border-b border-line [overflow-wrap:anywhere]">
     <div className="flex flex-wrap gap-3 justify-between items-center">
@@ -247,11 +286,25 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
         <Link href="/library/">Strategy library</Link><Link href="/universe/">Top 100 scan</Link>
       </nav>
     </div>
+    {corrupt&&<div role="alert" className="border border-line rounded-card p-4 grid gap-2 text-base13">
+      <strong className="text-loss">Your saved portfolio could not be read</strong>
+      <p>Nothing has been changed or deleted. Download a copy before doing anything else.</p>
+      <div className="flex flex-wrap gap-3">
+        <Button variant="primary" onClick={()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([storedText()],{type:'text/plain'}));a.download='backtesting-studio-portfolio-copy.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}}>Download a copy</Button>
+        <Button onClick={()=>{if(confirm('Start an empty portfolio? A copy of the unreadable data stays in this browser.'))startOver()}}>Start an empty portfolio</Button>
+      </div>
+    </div>}
+    {unread&&<p role="alert" className="text-base13 text-warn">{unread.rows.length+unread.closed.length} saved {unread.rows.length+unread.closed.length===1?'record is':'records are'} incomplete and not shown or counted. {unread.rows.length+unread.closed.length===1?'It is':'They are'} still stored.</p>}
+    {portfolio&&overlaps(data).map(text=><p key={text} role="alert" className="text-base13 text-warn">{text} Check Transaction history.</p>)}
+    {broken.length>0&&<div className="grid gap-3" aria-label="Unable to evaluate">
+      <h3 className="font-semibold">Unable to evaluate · {broken.length}</h3>
+      {broken.map(({h,reason})=><BrokenCard key={h.id} item={h} reason={reason} day={day}/>)}
+    </div>}
     {portfolio?<>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{kpis.map(([key,value,hint],i)=>
-        <div key={key} className="border border-line p-3 rounded-card">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">{kpis.map(([key,value,hint,signed])=>
+        <div key={key} className="border border-line p-3 rounded-card max-lg:last:col-span-2">
           <div className="text-base13">{key}</div>
-          <strong className={'block text-lg num '+(i<2?'':(i===2?total:realized)<0?'text-loss':(i===2?total:realized)>0?'text-gain':'')}>{value}</strong>
+          <strong className={'block text-lg num '+(signed==null||signed===0?'':signed<0?'text-loss':'text-gain')}>{value}</strong>
           <div className="text-chip text-muted">{hint}</div>
         </div>)}</div>
       <p className="text-chip text-muted">Totals include all recorded fills before fees. Each tracked strategy is counted separately.</p>
@@ -266,7 +319,7 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
         {!rows.length?<div className="grid gap-2 text-base13">
           <p>Track a strategy to see daily indicators here. Record a purchase separately after a simulated fill.</p>
           <Link className="text-primary underline" href="/universe/">Find matches in the Top 100 scan →</Link>
-        </div>:!actions.length?<p>No entry or exit signals at this close.</p>:<>
+        </div>:!actions.length?<p>No entry or exit signals at this close{broken.length?' among the strategies that could be evaluated':''}.</p>:<>
           <p className="text-base13 text-muted">Reviewing a signal leaves positions unchanged. Unresolved exits return at the next close.</p>
           {!pending.length&&<p>All signals reviewed for this close.</p>}
           {[...pending,...actions.filter(i=>i.h.reviewedDay===day)].map(({h,exit,series,state,since})=>{
@@ -315,13 +368,13 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
     {(portfolio||rows.length>0)&&<Input type="search" aria-label="Search portfolio and strategies" placeholder="Search by symbol or strategy" value={query} onChange={e=>setQuery(e.target.value)}/>}
     {(!portfolio||tab==='Holdings')&&<>
       {held.length>0&&<><h3 className="font-semibold">Active holdings · {held.length}</h3>{cards(held)}</>}
-      {portfolio&&!positions.length&&<p>No purchases recorded. <Link className="text-primary underline" href="/">Open tracked strategies</Link> to record a simulated fill.</p>}
+      {portfolio&&!holdings.length&&<p>No purchases recorded. <Link className="text-primary underline" href="/">Open tracked strategies</Link> to record a simulated fill.</p>}
       {!portfolio&&watching.length>0&&<><h3 className="font-semibold">Tracked opportunities · {watching.length}</h3>{cards(watching)}</>}
-      {(portfolio?positions.length>0&&!held.length:rows.length>0&&!visible.length)&&<p>No matches. <button className="underline text-primary" onClick={reset}>Reset filters</button></p>}
+      {(portfolio?positions.length>0&&!held.length:items.length>0&&!visible.length)&&<p>No matches. <button className="underline text-primary" onClick={reset}>Reset filters</button></p>}
     </>}
     {portfolio&&tab==='Breakdown'&&<Exposure runs={runs} matches={matches} reset={reset}
       tracked={rows.map(h=>({id:h.id,symbol:h.strategy.instrument as string,name:h.strategy.name,scan:h.scan}))}
-      open={positions.map(({h,now})=>({id:h.id,symbol:h.strategy.instrument as string,name:h.strategy.name,qty:h.position!.qty,cost:h.position!.price,price:now.close}))}
+      open={holdings.flatMap(({h,close})=>close==null?[]:[{id:h.id,symbol:h.strategy.instrument as string,name:String(h.strategy.name??'Unnamed strategy'),qty:h.position!.qty,cost:h.position!.price,price:close}])}
       trades={closed.map(t=>({id:t.id,symbol:t.symbol,name:t.name,qty:t.entry.qty,cost:t.entry.price,price:t.exit.price}))}/>}
     {portfolio&&tab==='Closed positions'&&<div>{!sold.length?(closed.length?'No matching closed positions.':'No closed positions yet.'):sold.map((t,i)=>{
       const gain=(t.exit.price-t.entry.price)*t.entry.qty;

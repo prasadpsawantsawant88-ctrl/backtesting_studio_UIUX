@@ -9,6 +9,12 @@ export function latestBar(){
   const days=Math.floor((Date.now()+19800000-16*3600000-epoch)/ms);
   return Math.floor(days/7)*5+Math.min(4,days%7);
 }
+/** Last bar on or before a date. */
+export function barOn(date:string,latest=latestBar()){
+  let i=latest;
+  while(i>0&&barDate(i)>date)i--;
+  return i;
+}
 export function reverseSma(base:Strategy){
   const s=structuredClone(base);
   s.name='SMA 50 over 20';s.preset='reverse_sma';
@@ -28,11 +34,33 @@ function label(n:Node):string{
     return 'MACD '+(n.ind==='macd_line'?'line ':'signal ')+p.fast+'/'+p.slow+(n.ind==='macd_signal'?'/'+(p.signal??9):'');
   throw Error('Unsupported indicator');
 }
-export function supported(s:Strategy){
-  try{
-    return s.mode==='long_only'&&!Object.values(s.risk||{}).some(Boolean)&&[s.entry_rules,s.exit_rules].every(g=>
-      g.conditions.length>0&&['AND','OR'].includes(g.logic)&&g.conditions.every((c:Node)=>words[c.operator]&&label(c.left)&&label(c.right)));
-  }catch{return false}
+/** Why the rules cannot be evaluated, in plain words, or null when they can. */
+export function problem(s:Strategy):string|null{
+  if(!s||typeof s!=='object')return 'The saved strategy is missing.';
+  if(s.mode!=='long_only')return 'Only long-only strategies can be evaluated here.';
+  if(Object.values(s.risk||{}).some(Boolean))return 'It uses stops or other risk limits, which daily tracking does not evaluate.';
+  for(const [side,g] of [['Entry',s.entry_rules],['Exit',s.exit_rules]] as const){
+    if(!g||!Array.isArray(g.conditions)||!g.conditions.length)return side+' rules are missing.';
+    if(!['AND','OR'].includes(g.logic))return side+' rules use an unsupported way of combining conditions.';
+    for(const c of g.conditions as Node[]){
+      if(!c||!Object.hasOwn(words,c.operator))return side+' rule uses the unsupported comparison “'+String(c?.operator)+'”.';
+      for(const n of [c.left,c.right]){
+        try{label(n)}catch{
+          return n?.ind?side+' rule uses “'+String(n.ind)+'”, which is unsupported or has a missing or invalid setting.':side+' rule has a missing or invalid value.';
+        }
+      }
+    }
+  }
+  return null;
+}
+export function supported(s:Strategy){return problem(s)===null}
+/** Demo closes depend only on the symbol and the day, so a holding can be valued even if its rules cannot run. */
+export function demoCloses(symbol:string,start:number,to:number){
+  const seed=[...symbol].reduce((v,c)=>(v*31+c.charCodeAt(0))>>>0,1);
+  return Array.from({length:to-start+1},(_,i)=>{
+    const t=start+i+seed%5000;
+    return (120+seed%2100)*(1+.085*Math.sin(t*2*Math.PI/(55+seed%29))+.025*Math.cos(t*.41)+.006*Math.sin(t*1.2));
+  });
 }
 function ema(y:number[],n:number){
   const k=2/(n+1);let last=y[0];
@@ -40,12 +68,8 @@ function ema(y:number[],n:number){
 }
 export function evaluate(s:Strategy,from:number,to:number){
   if(!supported(s))throw Error('Unsupported rule');
-  const seed=[...s.instrument as string].reduce((v,c)=>(v*31+c.charCodeAt(0))>>>0,1);
   const start=from-600;
-  const close=Array.from({length:to-start+1},(_,i)=>{
-    const t=start+i+seed%5000;
-    return (120+seed%2100)*(1+.085*Math.sin(t*2*Math.PI/(55+seed%29))+.025*Math.cos(t*.41)+.006*Math.sin(t*1.2));
-  });
+  const close=demoCloses(s.instrument as string,start,to);
   const lines=new Map<string,number[]>();
   function compile(n:Node){
     const name=label(n);

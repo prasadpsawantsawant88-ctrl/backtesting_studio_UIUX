@@ -37,7 +37,10 @@ type Saved = {
 function rules(s:Strategy) {
   const items=[['Entry',s.entry_rules],['Exit',s.exit_rules]];
   if(s.mode==='long_short')items.push(['Short entry',s.short_entry_rules],['Short exit',s.short_exit_rules]);
-  return items.map(([label,g])=>({label,text:g?.conditions?.length?describe(g):'No rule'}));
+  return items.map(([label,g])=>{
+    try{return {label,text:g?.conditions?.length?describe(g):'No rule'}}
+    catch{return {label,text:'This rule cannot be read.'}}
+  });
 }
 function reason(s:Strategy){
   if(!s.instrument)return 'Add a symbol in Edit to enable tracking.';

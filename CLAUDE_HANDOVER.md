@@ -177,5 +177,15 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Validation: all tests, lint and build pass. Headless Chromium captured all eight views at 375 and 1366 px (light): no overflow or page errors; changed views inspected.
 - Limits: dark mode not re-checked for these changes; Long/Short filter not exercised; no physical-device or Vercel check.
 
+## Phase 7.7 Reliability and data integrity
+- One unreadable strategy no longer crashes Dashboard or Portfolio: it gets an "Unable to evaluate" card with the reason, no signal, and recovery (sell, stop tracking, or remove an unreadable purchase). app/error.tsx is the last resort.
+- Storage: incomplete records are set aside and written back unchanged; unreadable portfolio text is never overwritten without a copy. Damaged preview lists are copied to `preview.<name>.unreadable`.
+- Chronology: a purchase cannot be dated before the last sale of the same rules; a sale cannot precede its purchase. Same-day sell then buy is allowed (end-of-day records carry no time). Older overlapping records are reported, not changed. Entering a complete earlier round trip after a later one is not supported.
+- Dates: `trackedSince` is fixed at tracking; `position.before` restores monitoring state when a purchase is removed. Older purchases without it restart from the last sale, or today.
+- Accounting reviewed: added Total P&L; a holding without a price is left out of value, never zero. Ledger options are in LEDGER_PLAN.md.
+- Files: lib/ledger.ts (new), lib/portfolio.ts, lib/signals.ts, lib/api.ts, components/Tracker.tsx, app/error.tsx, app/library/page.tsx, tests/ledger.mjs; tsconfig allowImportingTsExtensions so Node can run the tests.
+- Validation: all tests, lint, build; headless Chromium 375 light and 1366 dark reproducing the audit cases.
+- Limits: two tabs writing at the same instant is not locked; no Vercel or physical-device check.
+
 ## Recommended Next Step
-Phase 7 items are largely covered. Phase 8 (integration with the original app) needs the user's explicit go-ahead and a separate branch. Ledger features (partial sales, repeat purchases, fees) still need the user's decision.
+Phase 7.8 (signal explanations, signal history, dashboard order, data freshness, export audit), then 7.9. Do not begin Phase 8.

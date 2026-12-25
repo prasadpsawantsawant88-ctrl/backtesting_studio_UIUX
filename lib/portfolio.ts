@@ -1,43 +1,58 @@
 import {useEffect,useState} from 'react';
-import {barDate,entrySince,evaluate,latestBar,missedEvents,supported} from './signals';
+import {barDate,demoCloses,entrySince,evaluate,latestBar,missedEvents,problem} from './signals';
+import {applyFill,applyRemoveFill,identity,parseBook,serialise,validFill,type Book,type Fill,type Watch} from './ledger';
 import type {Strategy} from './types';
+export * from './ledger';
 
-export type Fill={date:string;price:number;qty:number};
-export type Watch={id:string;scan?:string;strategy:Strategy;since:number;reviewedDay?:number;acked?:number[];seenDay?:number;legacy?:boolean;position?:Fill;cagr?:number;sharpe?:number;drawdown?:number};
-type Closed={id?:string;symbol:string;name:string;entry:Fill;exit:Fill};
-export type Removed=Fill&{symbol:string;name:string;side:'Buy'|'Sell';removedOn:string};
-type Book={rows:Watch[];closed:Closed[];removed?:Removed[]};
 const key='preview.portfolio.v2',event='portfolio-change';
 export function book():Book{
   const data=localStorage.getItem(key);
-  if(data)return JSON.parse(data);
+  if(data)return parseBook(data,latestBar());
   const old=JSON.parse(localStorage.getItem('preview.tracked.v1')||'[]');
   // The old preview automatically assumed ownership and recorded no fills.
-  return {rows:old.map((h:any)=>({...h,position:undefined,legacy:!!h.held})),closed:[]};
+  return parseBook(JSON.stringify({rows:old.map((h:any)=>({...h,position:undefined,legacy:!!h?.held})),closed:[]}),latestBar());
 }
 function commit(value:Book){
-  localStorage.setItem(key,JSON.stringify(value));
+  localStorage.setItem(key,serialise(value));
   window.dispatchEvent(new Event(event));
 }
+export type Loaded=Book&{corrupt?:boolean};
 export function useBook(){
-  const [data,setData]=useState<Book>({rows:[],closed:[]});
+  const [data,setData]=useState<Loaded>({rows:[],closed:[]});
   useEffect(()=>{
-    const refresh=()=>setData(book());
+    // Unreadable storage is left exactly as it is until the person decides what to do.
+    const refresh=()=>{try{setData(book())}catch{setData({rows:[],closed:[],corrupt:true})}};
     refresh();window.addEventListener(event,refresh);window.addEventListener('storage',refresh);
     return ()=>{window.removeEventListener(event,refresh);window.removeEventListener('storage',refresh)}
   },[]);
   return data;
 }
-export function identity(s:Strategy){return JSON.stringify([s.instrument,s.timeframe,s.entry_rules,s.exit_rules])}
+export function storedText(){return localStorage.getItem(key)??localStorage.getItem('preview.tracked.v1')??''}
+/** Keeps a copy of the unreadable text before starting an empty portfolio. */
+export function startOver(){
+  localStorage.setItem(key+'.unreadable.'+Date.now(),storedText());
+  commit({rows:[],closed:[]});
+}
+/** Why this tracked item cannot be evaluated, or null. */
+export function rowProblem(h:Watch){
+  const s=h.strategy;
+  if(typeof s.instrument!=='string'||!s.instrument)return 'The company symbol is missing.';
+  if(h.position&&!validFill(h.position))return 'The recorded purchase has a missing or invalid date, quantity or price.';
+  if(s.timeframe!=='1d')return 'Only daily strategies can be evaluated here.';
+  return problem(s);
+}
+export function lastClose(h:Watch,day:number){
+  return typeof h.strategy.instrument==='string'&&h.strategy.instrument?demoCloses(h.strategy.instrument,day,day)[0]:undefined;
+}
 export function track(w:Watch){
-  const data=book();
-  if(!w.strategy.instrument||w.strategy.timeframe!=='1d'||!supported(w.strategy))throw Error('Choose a symbol and a supported daily indicator rule.');
+  const data=book(),reason=rowProblem(w);
+  if(reason)throw Error(reason);
   if(data.rows.some(x=>identity(x.strategy)===identity(w.strategy)))throw Error('Already tracked on the dashboard.');
-  commit({...data,rows:[w,...data.rows]});
+  commit({...data,rows:[{...w,trackedSince:w.since},...data.rows]});
 }
 export function update(w:Watch,action:'remove'|'review'|'buy'|'sell'|'acknowledge'|'reopen'|'seen',fill?:Fill,day?:number){
   const data=book(),row=data.rows.find(x=>x.id===w.id);
-  if(!row||JSON.stringify(row.position)!==JSON.stringify(w.position))throw Error('Position changed. Review it again.');
+  if(!row||JSON.stringify(row.position)!==JSON.stringify(w.position))throw Error('This holding changed, perhaps in another tab. Check it and try again.');
   if(action==='acknowledge'||action==='reopen'){
     if(day!==latestBar())throw Error('A new close is available. Refresh your signals.');
     row.acked=(row.acked??[]).filter(d=>d!==day).slice(-59);
@@ -50,48 +65,14 @@ export function update(w:Watch,action:'remove'|'review'|'buy'|'sell'|'acknowledg
     data.rows=data.rows.filter(x=>x.id!==row.id);
   }else if(action==='review')row.legacy=false;
   else{
-    if(!fill||!Number.isFinite(fill.price)||fill.price<=0||!Number.isSafeInteger(fill.qty)||fill.qty<1||!fill.date||fill.date>barDate(latestBar())||fill.date<'2020-01-06'||[0,6].includes(new Date(fill.date).getUTCDay()))throw Error('Enter a positive fill price, whole shares and a completed demo weekday.');
-    if(action==='sell'){
-      if(!row.position||fill.qty!==row.position.qty||fill.date<row.position.date)throw Error('Check the sale date and quantity.');
-      data.closed.unshift({id:row.id,symbol:row.strategy.instrument,name:row.strategy.name,entry:row.position,exit:fill});
-      delete row.position;
-    }else{
-      if(row.position)throw Error('Already held.');
-      row.position=fill;
-    }
-    delete row.reviewedDay;
-    row.legacy=false;
-    row.since=barOn(fill.date);
+    if(!fill)throw Error('Enter the fill details.');
+    applyFill(data,row,action,fill,latestBar());
   }
   commit(data);
 }
-function barOn(date:string){
-  let i=latestBar();
-  while(i>0&&barDate(i)>date)i--;
-  return i;
-}
-// Sales recorded before ids were stored match only when one strategy fits.
-export function saleRow(data:Book,t:Closed){
-  const found=data.rows.filter(r=>t.id?r.id===t.id:r.strategy.instrument===t.symbol&&r.strategy.name===t.name);
-  return found.length===1?found[0]:undefined;
-}
-// Only the newest fill of a strategy can be removed, so the history stays consistent.
 export function removeFill(target:{id:string}|{sale:number}){
-  const data=book(),removedOn=new Date().toISOString();
-  let row:Watch|undefined,side:'Buy'|'Sell',fill:Fill;
-  if('id' in target){
-    row=data.rows.find(r=>r.id===target.id);
-    if(!row?.position)throw Error('This purchase is no longer open.');
-    side='Buy';fill=row.position;delete row.position;
-  }else{
-    const trade=data.closed[target.sale];
-    row=trade&&saleRow(data,trade);
-    if(!row||row.position||data.closed.findIndex(t=>saleRow(data,t)?.id===row!.id)!==target.sale)throw Error('Only the latest entry for a tracked strategy can be removed.');
-    side='Sell';fill=trade.exit;row.position=trade.entry;row.since=barOn(trade.entry.date);
-    data.closed.splice(target.sale,1);
-  }
-  delete row.reviewedDay;delete row.acked;
-  data.removed=[{...fill,symbol:row.strategy.instrument as string,name:row.strategy.name,side,removedOn},...data.removed??[]];
+  const data=book();
+  applyRemoveFill(data,target,latestBar(),new Date().toISOString());
   commit(data);
 }
 export function snapshot(h:Watch,day:number){
@@ -124,4 +105,4 @@ export function missed(h:Watch,day:number){
   if(event.kind==='entry')for(let i=event.day+1;i<=day;i++)if(series.bar(i).sell){reversed=i;break}
   return {...event,reversed,others:events.length-1,close:series.bar(event.day).close,latest:series.bar(day).close};
 }
-export const fmt=(n?:number)=>n==null?'—':n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+export const fmt=(n?:number)=>n==null||!Number.isFinite(n)?'—':n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
