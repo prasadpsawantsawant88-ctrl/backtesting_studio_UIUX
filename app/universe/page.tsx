@@ -1,4 +1,5 @@
 'use client';
+import {luckNote,survivorNote} from '@/lib/evidence';
 // Top 100 run: for each of the Top 100 Nifty 500 companies, backtest only the strategies whose buy rules are true today.
 import {TrackButton} from '@/components/Tracker';
 import {barDate} from '@/lib/signals';
@@ -114,6 +115,9 @@ function Results({run}:{run:Run}){
   return <Section title={day!=null?'Simulated entry matches · '+barDate(day):'Archived sample results'}>
     <p className="text-base13">{day!=null?'Open Details & actions to track a match on the dashboard or save it to the library.':'Run a new scan to enable tracking.'} <Link className="text-primary underline" href="/">Tracked strategies</Link></p>
     <p className="rounded-btn border-l-2 border-primary bg-canvas px-3 py-2 text-base13"><strong>Sample backtests</strong> replay historical examples. Different companies can show identical results. These figures do not measure the outcome of a signal.</p>
+    <details className="text-base13"><summary className="cursor-pointer text-warn min-h-11 flex items-center">Before relying on these matches</summary>
+      <p className="mb-2">{luckNote}</p><p>{survivorNote()}</p>
+    </details>
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <Field label="Company or symbol"><Input placeholder="Search matches" value={q.company} onChange={setF('company')}/></Field>
       <Field label="Strategy"><Select value={q.strategy} onChange={setF('strategy')}><option value="">All strategies</option>
@@ -363,6 +367,7 @@ function Setup() {
       <div className="rounded-card border border-line bg-surface p-4 lg:p-5"><Modes mode="scan" disabled={busy}/></div>
       <Banner kind="info" title="Daily signal preview">Only companies matching an entry rule on the latest simulated weekday appear in the results. Track a match to follow it on your dashboard. Saving only adds it to the strategy library. Returns and risk metrics are sample backtests. No live prices or trades.</Banner>
       <Section title="Company universe">
+        <p className="text-base13 mb-3">{survivorNote(top?.as_of??undefined)}</p>
         {top && <div className="grid gap-2">
           <p className="text-chip">{top.count} companies · source: <strong>{top.source}</strong> · as of {top.as_of ?? 'unknown'}{top.age_days != null ? ` (${top.age_days} days old${top.stale ? ', stale' : ''})` : ''}</p>
           {top.warning && <Banner kind="warn" title="Using a fallback list">{top.warning}</Banner>}

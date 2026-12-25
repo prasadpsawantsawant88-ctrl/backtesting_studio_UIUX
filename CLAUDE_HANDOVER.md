@@ -165,5 +165,11 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Validation: tests, lint and build pass. Headless Chromium, 375 px light and 1366 px dark: batch Excel and PDF, scan CSV and Excel, a filtered scan export; no overflow or page errors.
 - Limits: batch row order chosen by clicking table headings is not carried into files; PDF rows are plain text, not a table; files not opened in Excel.
 
+## Phase 7.5 Evidence notes
+- Results state whether returns include dividends and share splits (none for test data; otherwise the recorded price convention). Scan setup and matches note the current-list survivorship gap and the chance of lucky matches. Report and scan exports carry the same notes.
+- Files: lib/evidence.ts, components/results/ResultsView.tsx, app/universe/page.tsx, lib/exports.ts, tests/evidence.mjs.
+- Validation: all tests, lint and build pass. Headless Chromium, 375 px light and 1366 px dark: notes shown, report export carries the line, no overflow or page errors.
+- Limits: the real-data wording is covered by a unit test only; no physical-device or Vercel check.
+
 ## Recommended Next Step
-Phase 7C: state on results and scan pages whether figures include dividends and corporate actions, and note survivorship bias for current-constituent universes. Ledger features (partial sales, repeat purchases, fees) still need the user's decision.
+Phase 7A: review the eight results views for repeated content. Then Phase 8, which needs the user's go-ahead and a separate branch. Ledger features (partial sales, repeat purchases, fees) still need the user's decision.

@@ -14,6 +14,7 @@ import { RiskTab } from './RiskTab';
 import { DefinitionTab } from './DefinitionTab';
 import { downloadUrl } from '@/lib/api';
 import { evalKind } from '@/lib/analytics';
+import { priceNote } from '@/lib/evidence';
 import { useApp } from '@/lib/state';
 import { inr, rate } from '@/lib/format';
 import type { Result } from '@/lib/types';
@@ -83,6 +84,7 @@ export function ResultsView({ result }: { result: Result }) {
         </div>
         <div className="px-4 lg:px-6 pt-3 grid gap-2 text-base13">
           {result.strategy_warnings.map(w=><p key={w} className="text-muted">{w}</p>)}
+          <p className="text-muted">{priceNote(result.data.meta,result.data.quality)}</p>
           {notes.length>0&&<details key={run.label}>
             <summary className="cursor-pointer text-warn">{notes.length} simulation notes · {run.trades.length} trades in this window</summary>
             {notes.map(w=><Banner key={w} kind="warn">{w}</Banner>)}

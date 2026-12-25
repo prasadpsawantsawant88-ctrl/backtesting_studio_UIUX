@@ -1,6 +1,7 @@
 import { api } from './api';
 import { about, batchRows, latin1, safe, summaryTable, toCsv, tradeTable, type Cell } from './reportRows';
 import { barDate } from './signals';
+import { luckNote, priceNote, survivorNote } from './evidence';
 type Row = Record<string, any>;
 export async function report(path: string) {
   const url = new URL(path, location.origin),
@@ -38,6 +39,8 @@ async function summaryReport(area: string, id: string, key: string, format: stri
       ['Scan ID', key],
       ['Signal date', signal == null ? 'Not recorded' : barDate(signal)],
       ['Selection', 'Matches shown on screen, in the same order'],
+      ['Company list', survivorNote()],
+      ['Selection risk', luckNote],
     ];
   } else {
     const batch = await api('/api/batches/' + id);
@@ -93,6 +96,8 @@ async function summaryReport(area: string, id: string, key: string, format: stri
 // One run: the settings and headline figures, then every trade.
 async function runReport(format: string, result: Row, run: Row) {
   const details = about(result, run), trades = tradeTable(result, run);
+  details.splice(details.findIndex(([label]) => label === 'Price convention') + 1, 0,
+    ['Dividends and splits', priceNote(result.data.meta, result.data.quality)]);
   if (format === 'xlsx') {
     const { default: write } = await import('write-excel-file/browser');
     const sheet: Cell[][] = [...details, [''], ...trades];
