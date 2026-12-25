@@ -151,5 +151,12 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Validation: all tests in tests/, lint and build pass. Headless Chromium, 375 px light and 1366 px dark on three sample runs: no overflow or page errors.
 - Limits: a run with no drawdown is covered by the unit test only; no physical-device or Vercel check.
 
+## Phase 7.3 Labelled single-run reports
+- PDF, Excel and CSV from a result now state the data type, instrument, strategy, rules, window, dates, price source and convention, benchmark, execution assumptions, charges, headline figures and notes. Trade rows carry instrument, strategy, window, units and reasons. CSV zip holds about.csv and trades.csv. Values are copied unrounded from the result.
+- A missing interactive chart now reports an error instead of downloading the error page.
+- Files: lib/reportRows.ts, lib/exports.ts, tests/report.mjs.
+- Validation: report tests, lint and build pass. Headless Chromium downloaded PDF, XLSX, CSV zip, JSON and HTML for example-0 and both trade-history buttons; net P&L in the CSV trade rows sums to the reported figure, and the PDF text and XLSX cells were read back.
+- Limits: universe and batch exports unchanged and not checked; split-run and zero-trade downloads not exercised in the browser; HTML chart contents not compared; files not opened in Excel.
+
 ## Recommended Next Step
-Phase 7D: check that downloaded reports match the figures on screen. Ledger features (partial sales, repeat purchases, fees) still need the user's decision.
+Phase 7: check the universe scan and batch exports the same way. Ledger features (partial sales, repeat purchases, fees) still need the user's decision.
