@@ -56,3 +56,21 @@ export const safe = (v: Cell): Cell => (typeof v === 'string' && /^[=+@\-\t\r]/.
 export const toCsv = (rows: Cell[][]) => rows.map(r => r.map(x => '"' + String(safe(x)).replaceAll('"', '""') + '"').join(',')).join('\r\n');
 // The built-in PDF fonts only cover Latin-1.
 export const latin1 = (v: Cell) => String(v).replaceAll('₹', 'INR ').replace(/[–—−]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x20-\xFF]/g, '?');
+
+// Rows shown on the Multiple strategies page; the page and its downloads share this.
+export function batchRows(items: Any[], window: string, type: string, show: string) {
+  return items.filter(i => (type === 'All' || i.section === type) && (show === 'all' || (show === 'failed' ? ['failed', 'skipped'].includes(i.status) : (i.windows[window]?.n_trades ?? 0) > 0)))
+    .map(i => ({ ...i, ...(i.windows[window] ?? {}) }) as Any);
+}
+const summaryColumns: [string, (r: Any) => any][] = [
+  ['Instrument', r => r.symbol ?? r.instrument], ['Company', r => r.company], ['Strategy', r => r.strategyName],
+  ['Window', r => (r.window ? stages[r.window] ?? r.window : 'n/a')], ['From', r => day(r.start)], ['To', r => day(r.end)], ['Status', r => r.status],
+  ['Return (%)', r => r.total_return_pct], ['CAGR (%)', r => r.cagr_pct], ['Sharpe ratio', r => r.sharpe], ['Max drawdown (%)', r => r.max_drawdown_pct],
+  ['Trades', r => r.n_trades], ['Win rate (%)', r => r.win_rate_pct], ['Profit factor', r => r.profit_factor], ['Time in market (%)', r => r.exposure_pct],
+  ['Starting capital (INR)', r => r.starting_capital], ['Net P&L (INR)', r => r.net_pnl], ['Buy and hold, same costs (%)', r => r.buy_hold_executable_pct],
+  ['Commission per side (%)', r => (r.commission_rate == null ? null : pct(r.commission_rate))], ['Slippage per side (%)', r => (r.slippage_rate == null ? null : pct(r.slippage_rate))],
+  ['Run ID', r => r.runId],
+];
+export function summaryTable(rows: Any[]): Cell[][] {
+  return [summaryColumns.map(c => c[0]), ...rows.map(r => summaryColumns.map(c => cell(c[1](r))))];
+}

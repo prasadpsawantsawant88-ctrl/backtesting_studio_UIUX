@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { Banner, Button, Card, Chip, Section, Select, Skeleton, SyntheticRibbon, StatusBadge } from '@/components/ui';
 import { DataTable } from '@/components/DataTable';
 import { api } from '@/lib/api';
+import { batchRows } from '@/lib/reportRows';
 import { rate, ratio, ret, signClass } from '@/lib/format';
 
 type Row = Item & Record<string, any>;
@@ -72,8 +73,8 @@ function Inner() {
   const items: Item[] = b?.items ?? [];
   const windows = useMemo(() => Array.from(new Set(items.flatMap(i => Object.keys(i.windows)))), [items]);
   const w = win && windows.includes(win) ? win : windows[0] ?? '';
-  const rows = useMemo(() => items.filter(i => (sec === 'All' || i.section === sec) && (only === 'all' || (only === 'failed' ? ['failed', 'skipped'].includes(i.status) : (i.windows[w]?.n_trades ?? 0) > 0)))
-    .map((i): Row => ({ ...i, ...(i.windows[w] ?? {}) })), [items, sec, only, w]);
+  const rows = useMemo(() => batchRows(items, w, sec, only) as Row[], [items, sec, only, w]);
+  const exportQuery = `&window=${encodeURIComponent(w)}&type=${encodeURIComponent(sec)}&show=${only}`;
   if (!id) return <Card><div className="grid gap-3 p-4 lg:p-6"><Section title="Choose strategies to compare" /><p>Run multiple strategies on one stock to see their results here.</p><Link className="text-primary underline" href="/new/?mode=multiple">Set up multiple strategies</Link></div></Card>;
   if (err) return <Banner kind="error" title="Could not load this batch">{err} <Link className="underline" href="/new/?mode=multiple">Return to setup</Link></Banner>;
   if (!b) return <Skeleton h={300} />;
@@ -93,10 +94,10 @@ function Inner() {
         <p className="text-body">{b.data?.start} to {b.data?.end} · {b.evaluation?.mode === 'split' ? 'train / validation / test split' : 'single exploratory run'} · {done} finished{failed ? `, ${failed} failed` : ''}{skipped ? `, ${skipped} skipped (they need a benchmark)` : ''}{b.status === 'cancelled' ? ' (cancelled)' : ''}</p>
         {(b.status === 'running' || b.status === 'queued') && <Banner kind="info">{b.message} ({b.progress}%). Finished strategies already appear below.</Banner>}
         <Banner kind="warn" title="This is a screen, not a ranking of what will work">You tested {items.length} strategies on the same prices, so the best-looking ones are partly luck. {b.evaluation?.mode === 'split' ? 'Use the validation window to shortlist, then look at the test window once.' : 'Re-run with a train / validation / test split before trusting any of these.'} Open a strategy to see exactly why each trade happened.</Banner>
-        {done > 0 && <div className="flex gap-3 flex-wrap items-center">
-          <a href={`/api/batches/${id}/report?format=pdf&window=${encodeURIComponent(w)}`}><Button variant="primary">Download sample report (PDF)</Button></a>
-          <a href={`/api/batches/${id}/report?format=xlsx&window=${encodeURIComponent(w)}`}><Button>Download Excel (strategy summaries)</Button></a>
-          <span className="text-chip text-muted">This preview exports summary rows only.{windows.length > 1 ? ` Ranked on the ${w} window.` : ''}</span>
+        {done > 0 && rows.length > 0 && <div className="flex gap-3 flex-wrap items-center">
+          <a href={`/api/batches/${id}/report?format=pdf${exportQuery}`}><Button variant="primary">Download summary (PDF)</Button></a>
+          <a href={`/api/batches/${id}/report?format=xlsx${exportQuery}`}><Button>Download Excel (strategy summaries)</Button></a>
+          <span className="text-chip text-muted">Downloads hold the {rows.length} rows that match the filters below, without trades.{windows.length > 1 ? ` Figures are for the ${w} window.` : ''}</span>
         </div>}
         {done > 0 && !b.synthetic && b.status !== 'running' && b.status !== 'queued' && <TodaySignals id={id as string} />}
         {done > 0 && b.synthetic && <p className="text-chip text-muted">Today's signals are not available for synthetic demo data.</p>}

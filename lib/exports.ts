@@ -1,5 +1,6 @@
 import { api } from './api';
-import { about, latin1, safe, toCsv, tradeTable, type Cell } from './reportRows';
+import { about, batchRows, latin1, safe, summaryTable, toCsv, tradeTable, type Cell } from './reportRows';
+import { barDate } from './signals';
 type Row = Record<string, any>;
 export async function report(path: string) {
   const url = new URL(path, location.origin),
@@ -7,7 +8,6 @@ export async function report(path: string) {
     q = url.searchParams;
   const format = q.get('format'),
     label = q.get('run') || q.get('window');
-  let rows: Row[] = [];
   if (area === 'reports') {
     const r = await api('/api/backtests/' + id + '/results'),
       run = r.runs.find((w: Row) => w.label === label) || r.runs[0];
@@ -21,65 +21,74 @@ export async function report(path: string) {
         type: 'application/json',
       });
     return runReport(format!, r, run);
-  } else if (area === 'universe') {
-    rows = (await api('/api/universe/runs/' + key + '/results')).rows;
-    if (q.has('ids')) {
-      const matches = new Map(rows.map(row => [row.backtest_id, row]));
-      rows = q.get('ids')!.split(',').flatMap(id => matches.get(id) ?? []);
-    }
-  } else
-    rows = (await api('/api/batches/' + id)).items.flatMap((t: Row) =>
-      Object.values(t.windows).map((w) => ({
-        strategy: t.name,
-        ...(w as Row),
-      })),
-    );
-  const keys = Object.keys(rows[0] || {}).filter(
-    (k) => typeof rows[0][k] !== 'object' || rows[0][k] == null,
-  );
-  const clean = (v: any) =>
-    typeof v === 'string' && /^[=+@-]/.test(v) ? "'" + v : (v ?? '');
-  const data = [
-    ['Synthetic preview', ...keys],
-    ...rows.map((r, i) => [i + 1, ...keys.map((k) => clean(r[k]))]),
-  ];
-  if (format === 'xlsx') {
-    const { default: write } = await import('write-excel-file/browser');
-    return write(
-      data.map((row) => row.map((value) => ({ value }))) as any,
-    ).toBlob();
   }
+  return summaryReport(area, id, key, format!, q);
+}
+// Many runs: what was selected, then one row per run without trades.
+async function summaryReport(area: string, id: string, key: string, format: string, q: URLSearchParams) {
+  let rows: Row[], details: [string, Cell][];
+  if (area === 'universe') {
+    const all: Row[] = (await api('/api/universe/runs/' + key + '/results')).rows;
+    const matches = new Map(all.map((row) => [row.backtest_id, row]));
+    rows = (q.get('ids') ?? '').split(',').flatMap((i) => matches.get(i) ?? [])
+      .map((r) => ({ ...r, strategyName: r.strategy, runId: r.backtest_id }));
+    const signal = rows[0]?.signalDay;
+    details = [
+      ['Export', 'Top 100 scan matches'],
+      ['Scan ID', key],
+      ['Signal date', signal == null ? 'Not recorded' : barDate(signal)],
+      ['Selection', 'Matches shown on screen, in the same order'],
+    ];
+  } else {
+    const batch = await api('/api/batches/' + id);
+    const window = q.get('window') || Object.keys(batch.items[0]?.windows ?? {})[0],
+      type = q.get('type') || 'All',
+      show = q.get('show') || 'all';
+    rows = batchRows(batch.items, window, type, show)
+      .map((r) => ({ ...r, instrument: batch.instrument, strategyName: r.name, runId: r.id }));
+    details = [
+      ['Export', 'Multiple strategies summary'],
+      ['Batch ID', id],
+      ['Window', window],
+      ['Type filter', type],
+      ['Show filter', { all: 'All', traded: 'Made trades', failed: 'Failed or skipped' }[show] ?? show],
+    ];
+  }
+  details = [
+    ['Data', 'Simulated preview. Figures replay sample backtests; changing settings does not recalculate them.'],
+    ...details,
+    ['Rows', rows.length],
+  ];
+  const table = summaryTable(rows);
   if (format === 'pdf') {
     const { jsPDF } = await import('jspdf');
     const doc = new jsPDF();
-    doc.setFontSize(15);
-    doc.text('Backtesting Studio | Synthetic preview', 14, 18);
-    doc.setFontSize(9);
-    let y = 30;
-    for (const r of rows) {
-      const line =
-        r.strategy + '   ' + r.window + '   Return ' + Number(r.total_return_pct).toFixed(2) + '%';
-      if (y > 280) {
-        doc.addPage();
-        y = 16;
+    let y = 18;
+    const line = (text: string, size = 9) => {
+      doc.setFontSize(size);
+      for (const part of doc.splitTextToSize(latin1(text), 182)) {
+        if (y > 282) { doc.addPage(); y = 16; }
+        doc.text(part, 14, y);
+        y += size * 0.55;
       }
-      doc.text(line, 14, y);
-      y += 7;
+    };
+    line('Backtesting Studio | Strategy summaries', 15);
+    y += 3;
+    for (const [label, value] of details) line(label + ': ' + value);
+    for (const r of table.slice(1)) {
+      y += 3;
+      line(table[0]
+        .map((label, i) => label + ': ' + (typeof r[i] === 'number' && !Number.isInteger(r[i]) ? +(r[i] as number).toFixed(4) : r[i]))
+        .join(' | '));
     }
     return doc.output('blob');
   }
-  const csv = data
-    .map((row) =>
-      row.map((x) => '"' + String(x).replaceAll('"', '""') + '"').join(','),
-    )
-    .join('\r\n');
-  if (format === 'csv_zip') {
-    const { zipSync, strToU8 } = await import('fflate');
-    return new Blob([zipSync({ 'sample.csv': strToU8(csv) })], {
-      type: 'application/zip',
-    });
+  const sheet: Cell[][] = [...details, [''], ...table];
+  if (format === 'xlsx') {
+    const { default: write } = await import('write-excel-file/browser');
+    return write(sheet.map((row) => row.map((value) => ({ value: safe(value) }))) as any).toBlob();
   }
-  return new Blob([csv], { type: 'text/csv' });
+  return new Blob([toCsv(sheet)], { type: 'text/csv' });
 }
 // One run: the settings and headline figures, then every trade.
 async function runReport(format: string, result: Row, run: Row) {

@@ -158,5 +158,12 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Validation: report tests, lint and build pass. Headless Chromium downloaded PDF, XLSX, CSV zip, JSON and HTML for example-0 and both trade-history buttons; net P&L in the CSV trade rows sums to the reported figure, and the PDF text and XLSX cells were read back.
 - Limits: universe and batch exports unchanged and not checked; split-run and zero-trade downloads not exercised in the browser; HTML chart contents not compared; files not opened in Excel.
 
+## Phase 7.4 Labelled scan and batch exports
+- Scan CSV/Excel and batch PDF/Excel now open with the export type, run ID, filters, row count and a simulated-data note, then one row per run with instrument, window, dates, figures, units and charges.
+- Batch downloads now follow the window, type and show filters on screen (previously ignored). Scan downloads keep the shown matches and order.
+- Files: lib/reportRows.ts, lib/exports.ts, lib/api.ts, app/batch/page.tsx, tests/report.mjs.
+- Validation: tests, lint and build pass. Headless Chromium, 375 px light and 1366 px dark: batch Excel and PDF, scan CSV and Excel, a filtered scan export; no overflow or page errors.
+- Limits: batch row order chosen by clicking table headings is not carried into files; PDF rows are plain text, not a table; files not opened in Excel.
+
 ## Recommended Next Step
-Phase 7: check the universe scan and batch exports the same way. Ledger features (partial sales, repeat purchases, fees) still need the user's decision.
+Phase 7C: state on results and scan pages whether figures include dividends and corporate actions, and note survivorship bias for current-constituent universes. Ledger features (partial sales, repeat purchases, fees) still need the user's decision.

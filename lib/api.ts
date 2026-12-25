@@ -82,6 +82,10 @@ function metrics(w: Item) {
     )?.return_pct,
   };
 }
+const charges = (r: Item) => ({
+  commission_rate: r.assumptions.commission_rate_per_side,
+  slippage_rate: r.assumptions.slippage_rate_per_side,
+});
 function status(t: Item): Item {
   if (!t) throw Error('Preview unavailable in this browser.');
   const active = t.until > Date.now() && t.status !== 'cancelled';
@@ -247,8 +251,7 @@ async function handle(path: string, method: string, b: Item) {
                   ...metrics(w),
                   id: key,
                   evaluation: r.evaluation.mode,
-                  commission_rate: r.assumptions.commission_rate_per_side,
-                  slippage_rate: r.assumptions.slippage_rate_per_side,
+                  ...charges(r),
                 }));
               }),
             )
@@ -329,7 +332,7 @@ async function handle(path: string, method: string, b: Item) {
                 d.presets.find((p: Item) => p.id === t.strategy.preset)
                   ?.section || 'Saved',
               windows: Object.fromEntries(
-                r.runs.map((w: Item) => [w.label, metrics(w)]),
+                r.runs.map((w: Item) => [w.label, { ...metrics(w), ...charges(r) }]),
               ),
             };
           }),
@@ -437,10 +440,11 @@ async function universe(
   const rows: Item[] = await Promise.all(
     t.companies.flatMap((c:Item)=>c.strategies.filter((a:Item)=>t.signalDay==null||runs.some(r=>r.id===a.id)).map(async (a:Item) => {
       const job = runs.find((r) => r.id === a.id);
-      const windows=job?(await result(job)).runs:[];
+      const replay=job?await result(job):null;
+      const windows=replay?.runs??[];
       const w=windows.find((x:Item)=>x.label==='validation')??windows.at(-1);
       return {
-        ...(w ? metrics(w) : {}),
+        ...(w ? { ...metrics(w), ...charges(replay) } : {}),
         company: c.name,
         symbol: c.symbol,
         strategy: a.name,
