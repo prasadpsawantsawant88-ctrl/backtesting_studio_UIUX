@@ -28,7 +28,7 @@ export function EquityChart({ result, run, height = 321 }: { result: Result; run
     shapes: [{ type: 'line', xref: 'paper', x0: 0, x1: 1, y0: cap, y1: cap, line: { color: t.muted, width: 1, dash: 'dot' } }],
     annotations: [{ xref: 'paper', x: 0, y: cap, yanchor: 'bottom', xanchor: 'left', showarrow: false, text: `Start ${inr(cap)}`, font: { size: 9, color: t.muted } }],
   }), [cap, t]);
-  const rows = run.equity.map(e => [e.date.slice(0, 10), inr(e.equity), `${e.drawdown_pct.toFixed(2)}%`]);
+  const rows = run.equity.map(e => [e.date.slice(0, 10), inr(e.equity), `${(-Math.abs(e.drawdown_pct)).toFixed(2)}%`]);
   return (
     <div>
       <ChartFrame columns={['Date', 'Equity', 'Drawdown']} rows={rows} caption="Equity curve data"><Plot data={data} layout={layout} height={height} /></ChartFrame>

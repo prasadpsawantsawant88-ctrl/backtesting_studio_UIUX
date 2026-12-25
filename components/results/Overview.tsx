@@ -4,6 +4,7 @@ import { DrawdownTab } from './DrawdownTab';
 import { Donut, MarkerRows, StackedBar, catColor } from '../Breakdown';
 import { Chip, Hairline, Section, Split, StatBlock, Unavailable } from '../ui';
 import { EquityChart } from './EquityTab';
+import { recoveryNote } from '@/lib/drawdown';
 import { exitBreakdown, pnlBreakdown } from '@/lib/analytics';
 import { GLOSSARY, naReason } from '@/lib/glossary';
 import { inr, inrCompact, inrSigned, intFmt, rate, ratio, ret, signClass } from '@/lib/format';
@@ -22,7 +23,7 @@ export function Overview({ result, run, navigate }: { result: Result; run: Run; 
   const tiles=[
     ['CAGR',ret(o.cagr_pct),'Total return '+ret(o.total_return_pct),'performance',signClass(o.cagr_pct)],
     ['Net P&L',inrSigned(o.net_pnl),'Final equity '+inrCompact(o.final_equity),'equity',signClass(o.net_pnl)],
-    ['Max drawdown',ret(o.max_drawdown_pct),'Sharpe '+ratio(o.sharpe),'drawdown',signClass(o.max_drawdown_pct)],
+    ['Max drawdown',ret(o.max_drawdown_pct),recoveryNote(run.drawdown_episodes),'drawdown',signClass(o.max_drawdown_pct)],
     ['Win rate',rate(ns['Win Rate [%]']),nTr+' trades · Profit factor '+ratio(ns['Profit Factor']),'trades','']
   ];
   return (

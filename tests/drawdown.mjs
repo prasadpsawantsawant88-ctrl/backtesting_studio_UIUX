@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {summary,recoveryNote} from '../lib/drawdown.ts';
+const e=(depth_pct,duration_days,peak_to_trough_days,recovery)=>({start:'a',trough:'b',recovery,depth_pct,duration_days,peak_to_trough_days});
+const list=[e(-5,200,20,'c'),e(-20,100,60,'d')];
+assert.equal(summary(list).afterTrough,40);
+assert.equal(summary(list).longest.duration_days,200);
+assert.equal(recoveryNote(list),'Recovered in 40 days');
+assert.equal(recoveryNote([e(-9,1,1,null)]),'Not recovered · 1 day below peak');
+assert.equal(summary([]),undefined);
+assert.equal(recoveryNote([]),'Never below a previous peak');
+console.log('Drawdown tests passed');

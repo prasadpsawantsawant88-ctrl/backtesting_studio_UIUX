@@ -144,5 +144,12 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Validation: comparability tests, lint and build pass. Headless Chromium, 375 px light and 1366 px dark: different companies, a split run with a long name, a repeated run, open a result and return; no overflow or page errors.
 - Limits: differing capital and charges are covered by tests only, since preview samples share them; six selected runs, different currencies, adjusted-price settings and benchmarks not checked; no physical-device or Vercel check.
 
+## Phase 7.2 Drawdown recovery
+- Results overview shows the recovery time of the deepest drawdown; the Drawdowns view adds recovery time, longest time below peak and a recovery column. Calendar days, from stored episodes.
+- Fixed: the drawdown chart and tables showed losses as positive numbers. Removed the chart's overlay box, which stretched the date axis on phones. Peak dates no longer wrap.
+- Files: lib/drawdown.ts, components/results/DrawdownTab.tsx, Overview.tsx, EquityTab.tsx, tests/drawdown.mjs.
+- Validation: all tests in tests/, lint and build pass. Headless Chromium, 375 px light and 1366 px dark on three sample runs: no overflow or page errors.
+- Limits: a run with no drawdown is covered by the unit test only; no physical-device or Vercel check.
+
 ## Recommended Next Step
-Phase 7: recovery duration on Results (drawdown episodes are already stored), then exports check (7D). Ledger features (partial sales, repeat purchases, fees) still need the user's decision.
+Phase 7D: check that downloaded reports match the figures on screen. Ledger features (partial sales, repeat purchases, fees) still need the user's decision.
