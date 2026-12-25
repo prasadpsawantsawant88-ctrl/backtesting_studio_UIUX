@@ -171,5 +171,11 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Validation: all tests, lint and build pass. Headless Chromium, 375 px light and 1366 px dark: notes shown, report export carries the line, no overflow or page errors.
 - Limits: the real-data wording is covered by a unit test only; no physical-device or Vercel check.
 
+## Phase 7.6 Results views review
+- Reviewed all eight views at 375 px. Overview no longer repeats drawdown, win rate, profit factor and buy-and-hold. The donut is replaced by steps from trades to net result; slippage is noted as already in fill prices instead of counted again. Returns view labels its winner/loser totals "after costs". Strategy view shows settings as words and data quality stacks on phones.
+- Files: components/results/{Overview,PerformanceTab,DefinitionTab}.tsx, components/DataQuality.tsx, lib/analytics.ts, tests/breakdown.mjs.
+- Validation: all tests, lint and build pass. Headless Chromium captured all eight views at 375 and 1366 px (light): no overflow or page errors; changed views inspected.
+- Limits: dark mode not re-checked for these changes; Long/Short filter not exercised; no physical-device or Vercel check.
+
 ## Recommended Next Step
-Phase 7A: review the eight results views for repeated content. Then Phase 8, which needs the user's go-ahead and a separate branch. Ledger features (partial sales, repeat purchases, fees) still need the user's decision.
+Phase 7 items are largely covered. Phase 8 (integration with the original app) needs the user's explicit go-ahead and a separate branch. Ledger features (partial sales, repeat purchases, fees) still need the user's decision.

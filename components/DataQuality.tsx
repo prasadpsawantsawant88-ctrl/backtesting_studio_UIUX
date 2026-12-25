@@ -23,7 +23,7 @@ export function DataQualityPanel({ quality, meta }: { quality: any; meta?: any }
         {rows.map(r => (
           <li key={r.label} className="flex gap-3 py-2 items-start">
             <Icon name={r.ok === 'ok' ? 'check' : r.ok === 'warn' ? 'warn' : 'cross'} size={16} className={r.ok === 'ok' ? 'text-gain' : r.ok === 'warn' ? 'text-warn' : 'text-loss'} />
-            <span className="w-[210px] shrink-0 text-body">{r.label}{r.tip && <Help text={r.tip} />}</span><span className="text-body min-w-0 break-words">{r.text}</span>
+            <div className="min-w-0 flex-1 flex flex-col sm:flex-row sm:gap-3"><span className="sm:w-[210px] shrink-0 text-muted sm:text-body">{r.label}{r.tip && <Help text={r.tip} />}</span><span className="text-body min-w-0 break-words">{r.text}</span></div>
           </li>))}
       </ul>
       {q.warnings?.length > 0 && <div className="mt-3 grid gap-2">{q.warnings.map((w: string) => <Banner key={w} kind="warn">{w}</Banner>)}</div>}

@@ -18,13 +18,18 @@ export function exitBreakdown(trades: Trade[]) {
     return { key: k, label: EXIT_LABELS[k], count: ts.length, net: ts.reduce((s, t) => s + t.NetPnL, 0), avgDays: ts.length ? ts.reduce((s, t) => s + days(t.Duration), 0) / ts.length : null };
   }).filter(r => r.count > 0);
 }
+/** Steps from price moves to net result. Fill prices already include slippage, so it is not subtracted again. */
 export function pnlBreakdown(trades: Trade[]) {
-  const gp = trades.filter(t => t.GrossPnL > 0).reduce((s, t) => s + t.GrossPnL, 0);
-  const gl = trades.filter(t => t.GrossPnL < 0).reduce((s, t) => s + t.GrossPnL, 0);
-  const fees = trades.reduce((s, t) => s + t.Fees, 0), slip = trades.reduce((s, t) => s + t.SlippageCost, 0);
-  const rows = [{ label: 'Gross profit', amount: gp }, { label: 'Gross loss', amount: gl }, { label: 'Commission', amount: -fees }, { label: 'Slippage', amount: -slip }];
-  const total = rows.reduce((s, r) => s + Math.abs(r.amount), 0);
-  return rows.map(r => ({ ...r, share: total ? (Math.abs(r.amount) / total) * 100 : 0 }));
+  const sum = (pick: (t: Trade) => number) => trades.reduce((s, t) => s + pick(t), 0);
+  return {
+    rows: [
+      { label: 'Winning trades, before commission', amount: sum(t => Math.max(t.GrossPnL, 0)) },
+      { label: 'Losing trades, before commission', amount: sum(t => Math.min(t.GrossPnL, 0)) },
+      { label: 'Commission', amount: -sum(t => t.Fees) },
+    ],
+    net: sum(t => t.NetPnL),
+    slippage: sum(t => t.SlippageCost),
+  };
 }
 /** Rolling statistic over equity returns. */
 export function rolling(run: Run, window: number, kind: 'vol' | 'sharpe') {

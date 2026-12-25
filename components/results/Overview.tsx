@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { DrawdownTab } from './DrawdownTab';
-import { Donut, MarkerRows, StackedBar, catColor } from '../Breakdown';
+import { MarkerRows, StackedBar, catColor } from '../Breakdown';
 import { Chip, Hairline, Section, Split, StatBlock, Unavailable } from '../ui';
 import { EquityChart } from './EquityTab';
 import { recoveryNote } from '@/lib/drawdown';
@@ -60,43 +60,26 @@ export function Overview({ result, run, navigate }: { result: Result; run: Run; 
           </>}
         </>}
         right={<>
-          <Section title="Breakdown" />
-          {nTr === 0 ? <p className="text-body">Nothing to break down without trades.</p> : <div className="flex flex-wrap items-center gap-4">
-            <Donut segments={brk.map((b, i) => ({ value: b.share, color: catColor([0, 1, 3, 5][i]), label: b.label }))} />
-            <div className="flex-1 min-w-[min(100%,280px)]">
-              {brk.map((b, i) => (
-                <div key={b.label} className="grid items-center min-h-10 gap-x-2" style={{ gridTemplateColumns: '11px minmax(0,1fr) auto 56px' }}>
-                  <span className="w-[11px] h-[11px] rounded-mark" style={{ background: catColor([0, 1, 3, 5][i]) }} aria-hidden /><span className="text-base13 text-body truncate">{b.label}</span>
-                  <span className="text-base13 text-body num text-right">{inr(b.amount)}</span><span className="text-base13 text-muted num text-right">{b.share.toFixed(1)}%</span>
-                </div>))}
-            </div>
-          </div>}
-          <div className="flex justify-end gap-[7px] mt-6 lg:mr-[19px]" role="group" aria-label="Filter breakdown by side">
+          <Section title="From trades to net result" />
+          {nTr === 0 ? <p className="text-body">Nothing to break down without trades.</p> : <>
+            <dl className="text-base13">
+              {[...brk.rows, { label: 'Net P&L', amount: brk.net }].map((r, i) => <div key={r.label} className={'flex justify-between gap-3 py-2 border-b border-line ' + (i === brk.rows.length ? 'font-semibold' : '')}><dt>{r.label}</dt><dd className="num whitespace-nowrap">{inrSigned(r.amount)}</dd></div>)}
+            </dl>
+            <p className="text-chip text-muted mt-2">Slippage of about {inr(brk.slippage)} is already included in the fill prices.</p>
+          </>}
+          <div className="flex justify-end gap-[7px] mt-4" role="group" aria-label="Filter breakdown by side">
             {(['all', 'Long', 'Short'] as const).map(s => <Chip key={s} active={side === s} onClick={() => setSide(s)}>{s === 'all' ? 'All' : s}</Chip>)}
           </div>
         </>}
       />
       <Hairline />
-      <Split cols="lg:grid-cols-[minmax(0,1.093fr)_minmax(0,1fr)]"
-        left={<>
-          <Section title="Risk" />
-          <div className="grid grid-cols-2 gap-x-6 gap-y-6 max-w-[460px]">
-            <StatBlock label="Max. Drawdown [%]" tip={GLOSSARY['Max. Drawdown [%]']} value={v('Max. Drawdown [%]', ret)} tone={signClass(ns['Max. Drawdown [%]'])} />
-            <StatBlock label="Sharpe Ratio" tip={GLOSSARY['Sharpe Ratio']} value={v('Sharpe Ratio', ratio)} />
-            <StatBlock label="Sortino Ratio" tip={GLOSSARY['Sortino Ratio']} value={v('Sortino Ratio', ratio)} />
-            <StatBlock label="Calmar Ratio" tip={GLOSSARY['Calmar Ratio']} value={v('Calmar Ratio', ratio)} />
-          </div>
-        </>}
-        right={<>
-          <Section title="Trade quality" />
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-            <StatBlock label="Win Rate [%]" tip={GLOSSARY['Win Rate [%]']} value={v('Win Rate [%]', rate)} />
-            <StatBlock label="Profit Factor" tip={GLOSSARY['Profit Factor']} value={v('Profit Factor', ratio)} />
-            <StatBlock label="Exposure Time [%]" tip={GLOSSARY['Exposure Time [%]']} value={v('Exposure Time [%]', rate)} />
-          </div>
-          <p className="text-chip text-muted mt-5">Executable buy and hold with the same costs: {ret(o.buy_hold_return_executable_pct)}. Native close-to-close buy and hold: {ret(o.buy_hold_return_native_pct)}.</p>
-        </>}
-      />
+      <div className="px-4 lg:px-6 py-6">
+        <Section title="Other measures" />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {['Sharpe Ratio', 'Sortino Ratio', 'Calmar Ratio'].map(k => <StatBlock key={k} label={k} tip={GLOSSARY[k]} value={v(k, ratio)} />)}
+          <StatBlock label="Time in market" tip={GLOSSARY['Exposure Time [%]']} value={v('Exposure Time [%]', rate)} />
+        </div>
+      </div>
     </div>
   );
 }

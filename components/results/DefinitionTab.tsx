@@ -6,7 +6,14 @@ import { useApp } from '@/lib/state';
 import { inr } from '@/lib/format';
 import type { Result, Run } from '@/lib/types';
 
-const Row = ({ k, v }: { k: string; v: any }) => <tr><th scope="row" className="text-left font-normal px-3 h-8 border-b border-line text-muted w-[36%]">{k}</th><td className="px-3 border-b border-line break-words">{typeof v === 'object' ? JSON.stringify(v) : String(v)}</td></tr>;
+// Settings objects as words; unset entries are left out.
+function show(v: any) {
+  if (v === null || typeof v !== 'object') return String(v);
+  const parts = Object.entries(v).filter(([, x]) => x != null).map(([k, x]) =>
+    k.replace(/_/g, ' ') + ': ' + (k.endsWith('_rate') ? +(Number(x) * 100).toFixed(4) + '%' : String(x).replace(/_/g, ' ')));
+  return parts.length ? parts.join(', ') : 'None';
+}
+const Row = ({ k, v }: { k: string; v: any }) => <tr><th scope="row" className="text-left font-normal px-3 h-8 border-b border-line text-muted w-[36%]">{k}</th><td className="px-3 border-b border-line break-words">{show(v)}</td></tr>;
 export function DefinitionTab({ result, run }: { result: Result; run: Run }) {
   const { setStrategy, toast } = useApp(); const router = useRouter(); const s = result.strategy;
   const reuse = () => { setStrategy({ ...s }); toast('Strategy loaded into the builder.'); router.push('/builder/'); };
@@ -21,7 +28,7 @@ export function DefinitionTab({ result, run }: { result: Result; run: Run }) {
           <Row k="Timeframe" v={s.timeframe} /><Row k="Mode" v={s.mode} /><Row k="Window evaluated" v={`${run.label}: ${run.start.slice(0, 10)} to ${run.end.slice(0, 10)}`} />
           <Row k="Initial capital" v={inr(s.initial_capital)} /><Row k="Position sizing" v={s.position_sizing} /><Row k="Risk limits" v={s.risk} /><Row k="Costs per side" v={s.costs} />
           <Row k="Leverage / cash reserve / lot size" v={`${s.leverage}x / ${s.min_cash_reserve_pct}% / ${s.lot_size}`} />
-          {Object.entries(result.assumptions).map(([k, v]) => <Row key={k} k={k.replace(/_/g, ' ')} v={v as any} />)}
+          {Object.entries(result.assumptions).filter(([k]) => !['leverage', 'commission_rate_per_side', 'slippage_rate_per_side'].includes(k)).map(([k, v]) => <Row key={k} k={k.replace(/_/g, ' ')} v={v as any} />)}
           <Row k="Engine" v={Object.entries(result.engine).map(([a, b]) => `${a} ${b}`).join(', ')} /><Row k="Backtest ID / created" v={`${result.id} / ${result.created_at}`} />
         </tbody></table></div></div>
       <div><h3 className="text-section font-semibold text-text mb-2">Strategy JSON (schema {s.schema_version})</h3>

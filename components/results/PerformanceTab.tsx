@@ -38,7 +38,7 @@ export function PerformanceTab({ run }: { run: Run }) {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-6 mb-6">
           <StatBlock label="Avg. winner" value={ta.avg_winner_pct == null ? <Unavailable reason="No winning trades." /> : ret(ta.avg_winner_pct)} caption={ta.avg_winner_inr != null ? inr(ta.avg_winner_inr) : undefined} />
           <StatBlock label="Avg. loser" value={ta.avg_loser_pct == null ? <Unavailable reason="No losing trades." /> : ret(ta.avg_loser_pct)} caption={ta.avg_loser_inr != null ? inr(ta.avg_loser_inr) : undefined} />
-          <StatBlock label="Gross profit" value={inr(ta.gross_profit_inr)} /><StatBlock label="Gross loss" value={inr(ta.gross_loss_inr)} />
+          <StatBlock label="Winning trades, after costs" value={inr(ta.gross_profit_inr)} /><StatBlock label="Losing trades, after costs" value={inr(ta.gross_loss_inr)} />
           <StatBlock label="Payoff ratio" tip="Average winner divided by average loser (absolute)." value={ta.payoff_ratio == null ? <Unavailable reason="Needs at least one winner and one loser." /> : ratio(ta.payoff_ratio)} />
           <StatBlock label="Max consecutive wins" value={ta.max_consecutive_wins} /><StatBlock label="Max consecutive losses" value={ta.max_consecutive_losses} />
           <StatBlock label="Time in market" value={run.native_stats['Exposure Time [%]'] == null ? 'n/a' : run.native_stats['Exposure Time [%]'].toFixed(2) + '%'} />
