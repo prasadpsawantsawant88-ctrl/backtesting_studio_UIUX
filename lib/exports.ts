@@ -1,5 +1,7 @@
 import { api } from './api';
-import { about, batchRows, latin1, safe, summaryTable, toCsv, tradeTable, type Cell } from './reportRows';
+import { APP, DISCLOSURE, about, batchRows, fileName, labelChart, latin1, sheetCells, sheetOptions, stamp, summaryTable, toCsv, tradeTable, type Cell, type Extra } from './reportRows';
+import { companyNames } from './companies';
+import { ruleText } from './signals';
 import { barDate } from './signals';
 import { luckNote, priceNote, survivorNote } from './evidence';
 type Row = Record<string, any>;
@@ -12,16 +14,24 @@ export async function report(path: string) {
   if (area === 'reports') {
     const r = await api('/api/backtests/' + id + '/results'),
       run = r.runs.find((w: Row) => w.label === label) || r.runs[0];
+    const extra: Extra = {
+      company: (await companyNames())[run.overview.instrument],
+      exported: stamp(new Date()),
+      rules: ruleText(r.strategy),
+    };
     if (format === 'html') {
       const page = await fetch(run.native_html_path);
       if (!page.ok) throw Error('The interactive chart for this run is not available.');
-      return page.blob();
+      const title = [APP, extra.company, run.overview.instrument, run.overview.strategy].filter(Boolean).join(' · ');
+      return new Blob([labelChart(await page.text(), title, [...about(r, run, extra),
+        ['Chart', 'Needs an internet connection to draw.']])], { type: 'text/html' });
     }
     if (format === 'json')
-      return new Blob([JSON.stringify(r, null, 2)], {
+      return new Blob([JSON.stringify({ export: { application: APP, exported: extra.exported, company: extra.company ?? null,
+        selectedWindow: run.label, limitations: DISCLOSURE }, ...r }, null, 2)], {
         type: 'application/json',
       });
-    return runReport(format!, r, run);
+    return runReport(format!, r, run, extra);
   }
   return summaryReport(area, id, key, format!, q);
 }
@@ -39,6 +49,8 @@ async function summaryReport(area: string, id: string, key: string, format: stri
       ['Scan ID', key],
       ['Signal date', signal == null ? 'Not recorded' : barDate(signal)],
       ['Selection', 'Matches shown on screen, in the same order'],
+      ['Sorted by', q.get('sorted') ?? 'Not recorded'],
+      ['Filters', q.get('filtered') ?? 'Not recorded'],
       ['Company list', survivorNote()],
       ['Selection risk', luckNote],
     ];
@@ -58,11 +70,15 @@ async function summaryReport(area: string, id: string, key: string, format: stri
     ];
   }
   details = [
+    ['Application', APP],
+    ['Exported', stamp(new Date())],
     ['Data', 'Simulated preview. Figures replay sample backtests; changing settings does not recalculate them.'],
     ...details,
     ['Rows', rows.length],
+    ['Limitations', DISCLOSURE],
   ];
-  const table = summaryTable(rows);
+  const names = await companyNames();
+  const table = summaryTable(rows.map((r) => ({ ...r, company: r.company ?? names[r.instrument ?? r.symbol] })));
   if (format === 'pdf') {
     const { jsPDF } = await import('jspdf');
     const doc = new jsPDF();
@@ -87,22 +103,19 @@ async function summaryReport(area: string, id: string, key: string, format: stri
     return doc.output('blob');
   }
   const sheet: Cell[][] = [...details, [''], ...table];
-  if (format === 'xlsx') {
-    const { default: write } = await import('write-excel-file/browser');
-    return write(sheet.map((row) => row.map((value) => ({ value: safe(value) }))) as any).toBlob();
-  }
+  if (format === 'xlsx') return workbook(sheet);
   return new Blob([toCsv(sheet)], { type: 'text/csv' });
 }
 // One run: the settings and headline figures, then every trade.
-async function runReport(format: string, result: Row, run: Row) {
-  const details = about(result, run), trades = tradeTable(result, run);
+async function workbook(sheet: Cell[][]) {
+  const { default: write } = await import('write-excel-file/browser');
+  return write(sheetCells(sheet) as any, { columns: sheetOptions(sheet) } as any).toBlob();
+}
+async function runReport(format: string, result: Row, run: Row, extra: Extra) {
+  const details = about(result, run, extra), trades = tradeTable(result, run, extra);
   details.splice(details.findIndex(([label]) => label === 'Price convention') + 1, 0,
     ['Dividends and splits', priceNote(result.data.meta, result.data.quality)]);
-  if (format === 'xlsx') {
-    const { default: write } = await import('write-excel-file/browser');
-    const sheet: Cell[][] = [...details, [''], ...trades];
-    return write(sheet.map((row) => row.map((value) => ({ value: safe(value) }))) as any).toBlob();
-  }
+  if (format === 'xlsx') return workbook([...details, [''], ...trades]);
   if (format === 'pdf') {
     const { jsPDF } = await import('jspdf');
     const doc = new jsPDF();
@@ -148,8 +161,8 @@ export function onDownload(event: MouseEvent) {
       link.href = URL.createObjectURL(blob);
       const url = new URL(a.href),
         [, , area, id] = url.pathname.split('/');
-      link.download =
-        (area === 'reports' ? id + '_trades.' : 'synthetic-preview.') + url.searchParams.get('format');
+      link.download = fileName(area === 'universe' ? 'top100-matches' : area === 'batches' ? 'strategy-summaries' : 'trades-' + id,
+        stamp(new Date()).slice(0, 10)) + '.' + url.searchParams.get('format')!.replace('csv_zip', 'zip');
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     })

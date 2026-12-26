@@ -1,5 +1,6 @@
 'use client';
 import {report} from '@/lib/exports';
+import {fileName} from '@/lib/reportRows';
 // Assembles the 8 result tabs. Tab choice is mirrored in the URL hash; assumptions are visible on every tab.
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -30,14 +31,14 @@ const FORMATS: [string, string, string][] = [
   ['json', 'JSON manifest', 'manifest.json'], ['html', 'Interactive HTML', 'chart.html'],
 ];
 
-function ExportMenu({ result, runLabel }: { result: Result; runLabel: string }) {
+function ExportMenu({ result, run }: { result: Result; run: Result['runs'][number] }) {
   const { toast } = useApp();
   const [busy, setBusy] = useState<string | null>(null); const [failed, setFailed] = useState<string | null>(null);
   const go = async (fmt: string, name: string) => {
     setBusy(fmt); setFailed(null);
     try {
-      const blob = await report(downloadUrl(result.id,fmt,runLabel)); const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob); a.download = `${result.id}_${name}`; a.style.display = 'none';
+      const blob = await report(downloadUrl(result.id,fmt,run.label)); const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = `${fileName(run.overview.instrument, run.overview.strategy, run.label)}_${name}`; a.style.display = 'none';
       document.body.appendChild(a); a.click();                         // attached to the page: some browsers ignore a detached link
       setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 30000);   // revoking at once can cancel the save
       toast(`${name} downloaded. Check your Downloads folder.`);
@@ -66,7 +67,7 @@ export function ResultsView({ result }: { result: Result }) {
   return (
     <div className="grid grid-cols-1 gap-3">
       {synthetic && <SyntheticRibbon />}
-      {slot && createPortal(<ExportMenu result={result} runLabel={run.label} />, slot)}
+      {slot && createPortal(<ExportMenu result={result} run={run} />, slot)}
       <Card>
         <div className="hidden lg:block"><Tabs tabs={TABS} active={tab} onChange={setTab} /></div>
         <label className="lg:hidden flex items-center gap-3 p-4 border-b border-line">View

@@ -27,3 +27,17 @@ const summary=summaryTable([{symbol:'X.NS',company:'X',strategyName:'A',window:'
 const col=n=>summary[1][summary[0].indexOf(n)];
 assert.deepEqual([col('Company'),col('Window'),col('Return (%)'),col('Commission per side (%)'),col('Sharpe ratio')],['X','Final test',0,0.1,'n/a']);
 console.log('Summary export tests passed');
+
+const {fileName,labelChart,stamp,sheetOptions,sheetCells}=await import('../lib/reportRows.ts');
+assert.equal(fileName('RELIANCE.NS','SMA 50 over 20','validation'),'RELIANCE_SMA-50-over-20_validation');
+assert.equal(stamp(new Date('2026-12-26T20:00:00Z')),'2026-12-27 01:30 IST');
+const named=Object.fromEntries(about(result,run,{company:'Reliance Industries',exported:'now',rules:{entry:'a',exit:'b'}}));
+assert.deepEqual([named.Company,named.Exported,named['Entry rule'],named.Application],['Reliance Industries','now','a','Backtesting Studio']);
+const page=labelChart('<html><head><title>x.html</title></head><body><strong>Synthetic UI preview</strong><div></div></body></html>','A <b> $& Co',[['Company','T&D'],['Gap','n/a']]);
+assert.match(page,/<title>A &lt;b&gt; \$&amp; Co<\/title>/);
+assert.match(page,/<body><header[^]*T&amp;D/);
+assert.ok(!page.includes('Gap')&&!page.includes('Synthetic UI preview'));
+assert.equal(sheetCells([[1.5,2,'=x']])[0][0].format,'#,##0.00');
+assert.equal(sheetCells([[1.5,2,'=x']])[0][2].value,"'=x");
+assert.equal(sheetOptions([['Field','x'.repeat(200)]])[1].width,48);
+console.log('Export identity tests passed');

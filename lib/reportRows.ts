@@ -5,15 +5,27 @@ const stages: Any = { full: 'Exploratory', training: 'Training', validation: 'Va
 const day = (v: any) => (v ? String(v).slice(0, 10) : '');
 const cell = (v: any): Cell => (v == null || (typeof v === 'number' && !Number.isFinite(v)) ? 'n/a' : v);
 const pct = (v: any): Cell => (v == null ? 'n/a' : +(v * 100).toFixed(4));
-export function about(result: Any, run: Any): [string, Cell][] {
+export const APP = 'Backtesting Studio';
+export const DISCLOSURE = 'Historical simulation for research only. Not investment advice, not a forecast, and no order was placed.';
+/** Exports are dated in Indian time, matching the market close the app works to. */
+export const stamp = (now: Date) => new Date(now.getTime() + 19800000).toISOString().slice(0, 16).replace('T', ' ') + ' IST';
+const slug = (v: any) => String(v ?? '').replace(/\.NS$/, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'unknown';
+export const fileName = (...parts: any[]) => parts.map(slug).join('_');
+export type Extra = { company?: string; exported?: string; rules?: { entry: string; exit: string } | null };
+export function about(result: Any, run: Any, extra: Extra = {}): [string, Cell][] {
   const o = run.overview, a = result.assumptions, m = result.data.meta;
   const simulated = m.synthetic || m.provider === 'synthetic_demo';
   return [
+    ['Application', APP],
+    ['Exported', cell(extra.exported)],
+    ['Company', cell(extra.company)],
     ['Data', simulated ? 'Simulated (synthetic prices)' : cell(m.provider)],
     ['Run ID', result.id],
     ['Instrument', cell(o.instrument)],
     ['Strategy', cell(o.strategy)],
     ['Rules', cell(result.description)],
+    ['Entry rule', cell(extra.rules?.entry)],
+    ['Exit rule', cell(extra.rules?.exit)],
     ['Window', stages[run.label] ?? run.label],
     ['From', day(run.start)],
     ['To', day(run.end)],
@@ -34,12 +46,13 @@ export function about(result: Any, run: Any): [string, Cell][] {
     ['Trades', cell(o.n_trades)],
     ['Buy and hold, same costs (%)', cell(o.buy_hold_return_executable_pct)],
     ...[...(result.strategy_warnings ?? []), ...(run.warnings ?? [])].map((w: string): [string, Cell] => ['Note', w]),
+    ['Limitations', DISCLOSURE],
   ];
 }
-export function tradeTable(result: Any, run: Any): Cell[][] {
+export function tradeTable(result: Any, run: Any, extra: Extra = {}): Cell[][] {
   const o = run.overview;
   const columns: [string, (t: Any) => any][] = [
-    ['Instrument', () => o.instrument], ['Strategy', () => o.strategy], ['Window', () => stages[run.label] ?? run.label],
+    ['Company', () => extra.company], ['Instrument', () => o.instrument], ['Strategy', () => o.strategy], ['Window', () => stages[run.label] ?? run.label],
     ['Data', () => (result.data.meta.provider === 'synthetic_demo' ? 'Simulated' : result.data.meta.provider)],
     ['Trade', t => t.TradeNo], ['Side', t => t.Side], ['Status', t => t.Status],
     ['Entry date', t => day(t.EntryTime)], ['Entry price (INR)', t => t.EntryPrice],
@@ -55,6 +68,28 @@ export function tradeTable(result: Any, run: Any): Cell[][] {
 export const safe = (v: Cell): Cell => (typeof v === 'string' && /^[=+@\-\t\r]/.test(v) ? "'" + v : v);
 export const toCsv = (rows: Cell[][]) => rows.map(r => r.map(x => '"' + String(safe(x)).replaceAll('"', '""') + '"').join(',')).join('\r\n');
 // The built-in PDF fonts only cover Latin-1.
+const escape = (v: any) => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+/** Puts the selected result's identity at the top of a saved chart page. */
+export function labelChart(html: string, title: string, facts: [string, Cell][]) {
+  const list = (rows: [string, Cell][]) => '<dl style="display:grid;grid-template-columns:max-content 1fr;gap:2px 16px;margin:8px 0">' +
+    rows.map(([k, v]) => '<dt style="color:#555">' + escape(k) + '</dt><dd style="margin:0;overflow-wrap:anywhere">' +
+      escape(typeof v === 'number' && !Number.isInteger(v) ? +v.toFixed(4) : v) + '</dd>').join('') + '</dl>';
+  const known = facts.filter(([, v]) => v !== 'n/a'), first = ['Company', 'Data', 'Window', 'From', 'To', 'Starting capital (INR)', 'Commission per side (%)', 'Slippage per side (%)', 'Exported', 'Limitations'];
+  const header = '<header style="font:14px/1.5 system-ui,sans-serif;padding:16px;border-bottom:1px solid #ccc">' +
+    '<h1 style="font-size:20px;margin:0">' + escape(title) + '</h1>' + list(known.filter(([k]) => first.includes(k))) +
+    '<details><summary>Rules, results and notes</summary>' + list(known.filter(([k]) => !first.includes(k))) + '</details></header>';
+  return html.replace(/<title>[\s\S]*?<\/title>/, () => '<title>' + escape(title) + '</title>')
+    .replace(/(<body[^>]*>)(<strong>Synthetic UI preview<\/strong>)?/, (_, body) => body + header);
+}
+// Column widths that fit the content, and two decimals for money and ratios.
+export function sheetOptions(rows: Cell[][]) {
+  const count = Math.max(...rows.map(r => r.length));
+  return Array.from({ length: count }, (_, i) => ({
+    width: Math.min(48, Math.max(12, ...rows.filter(r => r.length > 2 || i > 0).map(r => String(r[i] ?? '').length + 2), ...(i === 0 ? rows.filter(r => r.length === 2).map(r => String(r[0]).length + 2) : []))),
+  }));
+}
+export const sheetCells = (rows: Cell[][]) => rows.map(row => row.map(v =>
+  typeof v === 'number' ? { value: v, type: Number, ...(Number.isInteger(v) ? {} : { format: '#,##0.00' }) } : { value: safe(v) }));
 export const latin1 = (v: Cell) => String(v).replaceAll('₹', 'INR ').replace(/[–—−]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x20-\xFF]/g, '?');
 
 // Rows shown on the Multiple strategies page; the page and its downloads share this.

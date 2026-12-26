@@ -9,6 +9,11 @@ import {Button,Input,Field} from './ui';
 import {useBook,track,identity,update,snapshot,missed,removeFill,saleRow,fmt,LOOKBACK,rowProblem,lastClose,validFill,salesOf,totals,overlaps,storedText,startOver,type Watch} from '@/lib/portfolio';
 import type {Strategy} from '@/lib/types';
 import {Exposure} from './Exposure';
+import {SignalExplain,shortDate} from './SignalExplain';
+import {SignalHistory} from './SignalHistory';
+import {companyNames} from '@/lib/companies';
+import {sentence} from '@/lib/signals';
+import {freshness} from '@/lib/freshness';
 
 export function LibraryTrack({strategy,id}:{strategy:Strategy;id:string}){
   const {toast}=useApp();
@@ -97,22 +102,32 @@ function reveal(id:string){
   if(details)details.open=true;
   card?.scrollIntoView({block:'start'});
 }
-const shortDate=(day:number)=>new Date(barDate(day)).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
 function SignalBadge({state}:{state:string}){
   return <span role="status" className="signal-badge" data-signal={state}>
     <Icon name={state} size={16}/>{state}{state==='Buy'||state==='Sell'?' signal':''}
   </span>
 }
 
-function HoldingCard({item:h,day,available,portfolio}:{item:Watch;day:number;available:boolean;portfolio:boolean}){
+const signalLabels:Record<string,string>={Sell:'Exit triggered',Buy:'Entry triggered',Hold:'Holding',Waiting:'Watching'};
+function useNames(){
+  const [names,setNames]=useState<Record<string,string>>({});
+  useEffect(()=>{companyNames().then(setNames)},[]);
+  return names;
+}
+
+function HoldingCard({item:h,day,available,portfolio,company}:{item:Watch;day:number;available:boolean;portfolio:boolean;company?:string}){
   const [future,setFuture]=useState<number|null>(null);
   const [form,setForm]=useState(false);
-  // Cards mount after browser storage loads, so the width is known here.
-  const [open,setOpen]=useState(()=>window.matchMedia('(min-width:640px)').matches);
+  const [open,setOpen]=useState(false);
   const {toast,setAsset,setStrategy}=useApp();
   const {series,now,exit,state,since,reentry}=useMemo(()=>snapshot(h,future??day),[h,future,day]);
   const p=h.position;
   const pnl=p?(now.close-p.price)*p.qty:0;
+  const side=p?'exit':'entry';
+  // Explain the close that decides the status: the trigger for a pending exit, otherwise the latest.
+  const why=useMemo(()=>series.explain(side,exit??now.day),[series,side,exit,now.day]);
+  const other=useMemo(()=>series.explain(p?'entry':'exit',now.day),[series,p,now.day]);
+  const deciding=why.conditions.find(c=>c.met===why.met)??why.conditions[0];
 
   function simulate(){
     const next=evaluate(h.strategy,day,day+180);
@@ -128,30 +143,27 @@ function HoldingCard({item:h,day,available,portfolio}:{item:Watch;day:number;ava
   }
   return <article id={'holding-'+h.id} className="border border-line rounded-card p-4 grid grid-cols-1 content-start gap-3 min-w-0 scroll-mt-4">
     <div className="flex flex-wrap justify-between gap-2">
-      <div><h3 className="font-semibold text-section">{h.strategy.instrument}</h3><p className="text-base13 text-muted">{h.strategy.name} · Daily</p></div>
+      <div><h3 className="font-semibold text-section">{h.strategy.instrument}</h3><p className="text-base13 text-muted">{company?company+' · ':''}{h.strategy.name} · Daily</p></div>
       <SignalBadge state={state}/>
     </div>
     {future!=null&&<p className="text-warn font-semibold">Scenario preview · {barDate(future)} · No changes saved</p>}
     {h.legacy&&<div className="text-base13">Previously auto-tracked. Confirm a purchase below or <button className="underline" onClick={()=>change('review')}>keep as watch only</button>.</div>}
     {p?<div className="text-base13"><p>{p.qty} shares at ₹{fmt(p.price)} · {p.date} · {now.day-h.since} sessions elapsed</p>
       <p>Demo close ₹{fmt(now.close)} · Open P&amp;L <strong className={pnl>=0?'text-gain':'text-loss'}>₹{fmt(pnl)} ({fmt((now.close/p.price-1)*100)}%)</strong></p></div>:<p className="text-base13">No position · Demo close ₹{fmt(now.close)}</p>}
-    <p className="text-base13"><strong>{exit!=null?'Exit triggered '+barDate(exit):state==='Buy'?(since!<now.day?'Entry still true · first met '+barDate(since!):'Entry triggered '+barDate(now.day)):p?'Exit rule':'Entry rule'}</strong> · {p?series.exit:series.entry}</p>
+    <p className="text-base13"><strong>{exit!=null?'Exit triggered '+barDate(exit):state==='Buy'?(since!<now.day?'Entry still true · first met '+barDate(since!):'Entry triggered '+barDate(now.day)):p?'Exit not triggered':'Entry not triggered'}</strong> · {p?series.exit:series.entry}</p>
+    <p className="text-base13 text-muted">{sentence(deciding,why.day)}</p>
     {!p&&now.sell&&<p className="text-base13">Exit rule is met at this close. No holding is recorded, so there is nothing to sell.</p>}
     {reentry!=null&&<p className="text-base13 text-warn">The entry rule matched again on {barDate(reentry)}, after this exit. The {barDate(exit!)} exit stays listed while you hold the position.</p>}
     <details className="evidence text-base13" open={open} onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary className="cursor-pointer min-h-11 flex flex-wrap items-center gap-x-2 border-t border-line">
-      <span className="font-semibold text-primary">{open?'Hide':'Show'} values and rules</span>
-      {!open&&<span className="text-muted num">{now.values.map(v=>v.name+' '+fmt(v.current)).join(' · ')}</span>}
+      <span className="font-semibold text-primary">{open?'Hide':'Show'} why, values and rules</span>
     </summary>
     <div className="grid grid-cols-1 gap-3 pt-1">
-    <p className="text-chip text-muted">{h.trackedSince!=null?'Tracked since '+barDate(h.trackedSince):'Monitored since '+barDate(h.since)}</p>
-    <table className="w-full table-fixed text-base13 max-sm:text-[12px]"><thead className="text-chip text-muted"><tr><th className="text-left">Indicator</th><th className="text-right">Previous<br/><time dateTime={barDate(now.day-1)}>{shortDate(now.day-1)}</time></th><th className="text-right">Latest<br/><time dateTime={barDate(now.day)}>{shortDate(now.day)}</time></th><th className="text-right">Change</th></tr></thead>
-      <tbody>{now.values.map(v=><tr key={v.name} className="border-t border-line"><th className="text-left font-normal py-2">{v.name}</th><td className="text-right num">{fmt(v.previous)}</td><td className="text-right font-semibold num">{fmt(v.current)}</td><td className="text-right num">{v.current>v.previous?'+':''}{fmt(v.current-v.previous)}</td></tr>)}</tbody>
-    </table>
-    {now.values.length===2&&<p className="text-chip text-muted">Indicator gap · {fmt(now.values[0].current-now.values[1].current)} ({now.values[0].name} − {now.values[1].name})</p>}
-    {exit!=null&&exit!==now.day&&<details className="text-base13"><summary className="cursor-pointer">Values at trigger</summary>{series.bar(exit).values.map(v=><p key={v.name}>{v.name} · {fmt(v.previous)} → {fmt(v.current)}</p>)}</details>}
-    <div className="text-base13 text-muted">{p?'Buy · '+series.entry:'Sell · '+series.exit}</div>
-    {h.cagr!=null&&<p className="text-chip text-muted">Sample backtest · CAGR {fmt(h.cagr)}% · Sharpe {fmt(h.sharpe)} · Max DD {fmt(h.drawdown)}%</p>}
+    <p className="text-chip text-muted">{h.trackedSince!=null?'Tracked since '+barDate(h.trackedSince):'Monitored since '+barDate(h.since)} · Evaluated at the {barDate(now.day)} close</p>
+    <SignalExplain data={why}/>
+    {exit!=null&&exit<now.day&&<details><summary className="cursor-pointer min-h-11 flex items-center text-primary">Exit rule at the latest close</summary><SignalExplain data={series.explain('exit',now.day)}/></details>}
+    <details><summary className="cursor-pointer min-h-11 flex items-center text-primary">{p?'Entry':'Exit'} rule: {p?series.entry:series.exit}</summary><SignalExplain data={other}/></details>
+    {h.cagr!=null&&<p className="text-chip text-muted">Historical sample backtest, not a current signal · CAGR {fmt(h.cagr)}% · Sharpe {fmt(h.sharpe)} · Max DD {fmt(h.drawdown)}%</p>}
     </div>
     </details>
     {future==null&&(state==='Buy'||state==='Sell')&&<Link className="text-primary text-base13 underline" href={portfolio?'/#actions':'#actions'}>{h.reviewedDay===day?'Reviewed · Return to review':'Return to pending review'}</Link>}
@@ -198,7 +210,12 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
   const [day,setDay]=useState(latestBar);
   const [runs,setRuns]=useState<string[]>([]);
   const [tab,setTab]=useState('Holdings');
+  const names=useNames();
+  const [saved,setSaved]=useState<number>();
+  const [checked,setChecked]=useState('');
   useEffect(()=>{
+    if(new URLSearchParams(location.search).get('tab')==='history')setTab('Signal history');
+    api('/api/strategies').then(list=>setSaved(list.length)).catch(()=>{});
     api('/api/backtests').then(list=>setRuns(list.map((r:any)=>r.id)));
     const refresh=()=>setDay(latestBar());
     refresh();window.addEventListener('focus',refresh);
@@ -217,10 +234,13 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
     }
     return {items,broken};
   },[rows,day]);
+  useEffect(()=>{setChecked(new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}))},[items]);
+  // Demo prices always reach the latest close. A real feed would pass the date of its newest bar here.
+  const status=freshness({dataDay:day,expectedDay:day,total:rows.length,evaluated:items.length});
   const holdings=useMemo(()=>rows.filter(h=>validFill(h.position)).map(h=>({h,close:lastClose(h,day)})),[rows,day]);
   const positions=items.filter(i=>i.h.position);
   const sum=totals(holdings.map(({h,close})=>({qty:h.position!.qty,price:h.position!.price,close})),closed);
-  const actions=items.filter(i=>i.state==='Buy'||i.state==='Sell').sort((a,b)=>Number(b.state==='Sell')-Number(a.state==='Sell'));
+  const actions=(status.usable?items:[]).filter(i=>i.state==='Buy'||i.state==='Sell').sort((a,b)=>Number(b.state==='Sell')-Number(a.state==='Sell'));
   // A fill can be removed only if it is the newest one for a strategy that is still tracked.
   const latestSale=closed.map((t,i)=>{const row=saleRow({rows,closed},t);return row&&!row.position&&closed.findIndex(x=>saleRow({rows,closed},x)?.id===row.id)===i?i:undefined});
   const transactions=[...closed.flatMap((t,i)=>{const id=saleRow({rows,closed},t)?.id;return [{id,symbol:t.symbol,name:t.name,side:'Sell',...t.exit,undo:latestSale[i]!=null?{sale:i}:undefined},{id,symbol:t.symbol,name:t.name,side:'Buy',...t.entry,undo:undefined}]}),...holdings.map(({h})=>({id:h.id,symbol:String(h.strategy.instrument??'Unknown company'),name:String(h.strategy.name??'Unnamed strategy'),side:'Buy',date:h.position!.date,qty:h.position!.qty,price:h.position!.price,undo:{id:h.id}}))].sort((a,b)=>b.date.localeCompare(a.date));
@@ -268,7 +288,7 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
       reveal(location.hash.slice(1));
     }
   },[rows.length]);
-  const cards=(list:typeof items)=><div className="grid grid-cols-1 xl:grid-cols-2 gap-4">{list.map(({h})=><HoldingCard key={h.id+day+!!h.position} item={h} day={day} portfolio={portfolio} available={runs.includes(h.id)}/>)}</div>;
+  const cards=(list:typeof items)=><div className="grid grid-cols-1 xl:grid-cols-2 gap-4">{list.map(({h})=><HoldingCard key={h.id+day+!!h.position} item={h} day={day} company={names[h.strategy.instrument as string]} portfolio={portfolio} available={runs.includes(h.id)}/>)}</div>;
   const kpis=[
     ['Invested','₹'+fmt(sum.invested),holdings.length+(holdings.length===1?' open position':' open positions'),null],
     ['Current value','₹'+fmt(sum.value),sum.unpriced?sum.unpriced+' without a price, left out':'At simulated close',null],
@@ -276,11 +296,32 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
     ['Realized P&L','₹'+fmt(sum.realised),closed.length+(closed.length===1?' closed position':' closed positions'),sum.realised],
     ['Total P&L','₹'+fmt(sum.total),'Open plus realized, before fees',sum.total]
   ] as const;
-  const signalLabels:Record<string,string>={Sell:'Exit triggered',Buy:'Entry triggered',Hold:'Holding',Waiting:'Watching'};
+  function jump(id:string,state?:string){
+    if(state){setFilter(state);setQuery('')}
+    requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:'start'}));
+  }
+  const exits=pending.filter(i=>i.state==='Sell').length;
+  const fresh=pending.filter(i=>i.state==='Buy'&&i.since===day).length;
+  const older=pending.filter(i=>i.state==='Buy'&&i.since!==day).length;
+  const count=(state:string)=>items.filter(i=>i.state===state).length;
+  const summary:[string,number,string,()=>void][]=[
+    ['Exits to review',exits,'text-loss',()=>jump('actions')],
+    ['New entries',fresh,'text-gain',()=>jump('actions')],
+    ...(older?[['Entries still true',older,'',()=>jump('actions')] as [string,number,string,()=>void]]:[]),
+    ['Missed signals',changes.length,'text-warn',()=>jump(changes.length?'missed':'actions')],
+    ['Holding, no exit',count('Hold'),'',()=>jump('tracked','Hold')],
+    ['Watching, no entry',count('Waiting'),'',()=>jump('tracked','Waiting')],
+    ['Cannot evaluate',broken.length,'text-warn',()=>jump(broken.length?'broken':'tracked')]
+  ];
+  const unable=broken.length>0&&<div id="broken" className="grid gap-3 scroll-mt-4" aria-label="Unable to evaluate">
+    <h3 className="font-semibold">Unable to evaluate · {broken.length}</h3>
+    {broken.map(({h,reason})=><BrokenCard key={h.id} item={h} reason={reason} day={day}/>)}
+  </div>;
   return <section className="p-4 lg:p-6 grid grid-cols-1 gap-5 [&:not(:last-child)]:border-b border-line [overflow-wrap:anywhere]">
     <div className="flex flex-wrap gap-3 justify-between items-center">
       <div><h2 className="text-section font-semibold">{portfolio?'Portfolio overview':'After-market review'}</h2>
-      <p className="text-chip text-muted">Simulated close · {barDate(day)} · Updates at 4 pm IST on weekdays · No live prices or orders</p></div>
+      <p className="text-chip text-muted">Simulated close {barDate(day)} · Updates at 4 pm IST on weekdays · No live prices or orders</p>
+      <p className={'text-chip '+(status.level==='ok'||status.level==='empty'?'text-muted':'text-warn font-semibold')} role="status">{status.text}{rows.length>0&&checked?' at '+checked:''}</p></div>
       <nav className="flex flex-wrap gap-3 text-base13 text-primary underline">
         <Link href={portfolio?'/':'/portfolio/'}>{portfolio?'Dashboard':'Portfolio'}</Link>
         <Link href="/library/">Strategy library</Link><Link href="/universe/">Top 100 scan</Link>
@@ -296,11 +337,8 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
     </div>}
     {unread&&<p role="alert" className="text-base13 text-warn">{unread.rows.length+unread.closed.length} saved {unread.rows.length+unread.closed.length===1?'record is':'records are'} incomplete and not shown or counted. {unread.rows.length+unread.closed.length===1?'It is':'They are'} still stored.</p>}
     {portfolio&&overlaps(data).map(text=><p key={text} role="alert" className="text-base13 text-warn">{text} Check Transaction history.</p>)}
-    {broken.length>0&&<div className="grid gap-3" aria-label="Unable to evaluate">
-      <h3 className="font-semibold">Unable to evaluate · {broken.length}</h3>
-      {broken.map(({h,reason})=><BrokenCard key={h.id} item={h} reason={reason} day={day}/>)}
-    </div>}
     {portfolio?<>
+      {unable}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">{kpis.map(([key,value,hint,signed])=>
         <div key={key} className="border border-line p-3 rounded-card max-lg:last:col-span-2">
           <div className="text-base13">{key}</div>
@@ -309,8 +347,16 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
         </div>)}</div>
       <p className="text-chip text-muted">Totals include all recorded fills before fees. Each tracked strategy is counted separately.</p>
       {positions.some(i=>i.state==='Sell')&&<Link className="underline text-loss" href="/#actions">Review triggered exits on the dashboard →</Link>}
-      <div className="flex flex-wrap gap-2">{['Holdings','Breakdown','Closed positions','Transaction history'].map(t=><Button key={t} aria-pressed={tab===t} variant={tab===t?'primary':'secondary'} onClick={()=>{setTab(t);reset()}}>{t}</Button>)}</div>
+      <div className="flex flex-wrap gap-2">{['Holdings','Breakdown','Signal history','Closed positions','Transaction history'].map(t=><Button key={t} aria-pressed={tab===t} variant={tab===t?'primary':'secondary'} onClick={()=>{setTab(t);reset()}}>{t}</Button>)}</div>
     </>:<>
+      {rows.length>0&&<div className="grid gap-2">
+        <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">{summary.map(([label,n,tone,go])=><li key={label} className="grid">
+          <button onClick={go} className="signal-tile border border-line rounded-card px-3 py-2 text-left hover:border-primary">
+            <strong className={'block text-lg num '+(n?tone:'text-muted')}>{n}</strong><span className="text-chip">{label}</span>
+          </button></li>)}</ul>
+        <p className="text-base13">{holdings.length?<>Holdings value ₹{fmt(sum.value)} · open P&amp;L <strong className={'num '+(sum.open<0?'text-loss':'text-gain')}>₹{fmt(sum.open)}</strong> · </>:'No purchases recorded · '}<Link className="text-primary underline" href="/portfolio/">Portfolio</Link></p>
+        <p className="text-chip text-muted">{saved!=null&&saved+' saved in library · '}{rows.length} tracked · {holdings.length} held · {closed.length} closed. Tracking a strategy does not record a purchase.</p>
+      </div>}
       <div id="actions" className="border border-line rounded-card bg-canvas p-4 grid grid-cols-1 gap-2 scroll-mt-6">
         <div className="flex flex-wrap gap-2 justify-between items-center">
           <h3 className="text-section font-semibold" aria-live="polite">Pending review · {pending.length}</h3>
@@ -325,7 +371,7 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
           {[...pending,...actions.filter(i=>i.h.reviewedDay===day)].map(({h,exit,series,state,since})=>{
             const done=h.reviewedDay===day;
             return <div key={h.id} className="flex flex-wrap gap-3 items-center border-t border-line py-2 text-base13">
-              <div className="flex-1 min-w-[145px]">
+              <div className="w-full sm:w-auto sm:flex-1 min-w-0">
                 <SignalBadge state={state}/> · <strong>{h.strategy.instrument}</strong> · {h.strategy.name}
                 <p>{h.position?series.exit:series.entry} · {barDate(exit??day)}</p>
                 {since!=null&&since<day&&<p className="text-muted">Not new: true since {barDate(since)}</p>}
@@ -337,7 +383,7 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
             </div>
           })}
         </>}
-        {changes.length>0&&<div className="border-t border-line pt-3 grid gap-2 text-base13">
+        {changes.length>0&&<div id="missed" className="border-t border-line pt-3 grid gap-2 text-base13 scroll-mt-4">
           <div className="flex flex-wrap justify-between items-center gap-2">
             <h4 className="font-semibold">Earlier signals you have not cleared · {changes.length}</h4>
             <Button onClick={()=>clear(changes.map(c=>c.h))}>Clear all</Button>
@@ -353,17 +399,14 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
             <Button onClick={()=>clear([c.h])} aria-label={'Clear earlier signals for '+c.h.strategy.instrument+' '+c.h.strategy.name}>Clear</Button>
           </div>)}
         </div>}
+        {rows.length>0&&<Link className="text-primary underline text-base13 min-h-11 flex items-center" href="/portfolio/?tab=history">All signal history</Link>}
         {cleared.length>0&&<p role="status" className="text-base13">Earlier signals cleared. <button className="text-primary underline min-h-11" onClick={undoClear}>Undo</button></p>}
       </div>
-      <div className="flex justify-between items-center gap-3 flex-wrap">
-        <h3 className="font-semibold">Tracked strategies · {items.length}</h3>
-        <button className="text-primary underline text-base13" onClick={reset}>Show all</button>
+      {unable}
+      <div id="tracked" className="flex justify-between items-center gap-3 flex-wrap scroll-mt-4">
+        <h3 className="font-semibold">Tracked strategies · {rows.length}{filter!=='All'&&' · showing '+signalLabels[filter].toLowerCase()}</h3>
+        <button className="text-primary underline text-base13 min-h-11" onClick={reset}>Show all</button>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">{Object.entries(signalLabels).map(([state,label])=>
-        <button key={state} aria-pressed={filter===state} onClick={()=>{setFilter(filter===state?'All':state);setQuery('')}} className={'signal-tile border rounded-card p-4 text-left hover:border-primary '+(filter===state?'border-primary bg-canvas':'border-line')}>
-          <div className={'font-semibold text-base13 '+(state==='Sell'?'text-loss':state==='Buy'?'text-gain':'text-body')}>{label}</div>
-          <span className="flex items-center justify-between mt-1"><strong className="text-2xl num">{items.filter(i=>i.state===state).length}</strong><Icon name={state} size={24} className={state==='Sell'?'text-loss':state==='Buy'?'text-gain':'text-muted'}/></span>
-        </button>)}</div>
     </>}
     {(portfolio||rows.length>0)&&<Input type="search" aria-label="Search portfolio and strategies" placeholder="Search by symbol or strategy" value={query} onChange={e=>setQuery(e.target.value)}/>}
     {(!portfolio||tab==='Holdings')&&<>
@@ -372,6 +415,7 @@ export function Tracker({portfolio=false}:{portfolio?:boolean}){
       {!portfolio&&watching.length>0&&<><h3 className="font-semibold">Tracked opportunities · {watching.length}</h3>{cards(watching)}</>}
       {(portfolio?positions.length>0&&!held.length:items.length>0&&!visible.length)&&<p>No matches. <button className="underline text-primary" onClick={reset}>Reset filters</button></p>}
     </>}
+    {portfolio&&tab==='Signal history'&&<SignalHistory items={status.usable?items:[]} day={day} names={names} matches={matches} show={id=>{setTab('Holdings');reset();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(document.getElementById('holding-'+id))reveal('holding-'+id);else location.href='/#holding-'+id}))}}/>}
     {portfolio&&tab==='Breakdown'&&<Exposure runs={runs} matches={matches} reset={reset}
       tracked={rows.map(h=>({id:h.id,symbol:h.strategy.instrument as string,name:h.strategy.name,scan:h.scan}))}
       open={holdings.flatMap(({h,close})=>close==null?[]:[{id:h.id,symbol:h.strategy.instrument as string,name:String(h.strategy.name??'Unnamed strategy'),qty:h.position!.qty,cost:h.position!.price,price:close}])}

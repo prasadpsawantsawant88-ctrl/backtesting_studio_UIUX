@@ -2,7 +2,7 @@
 import {luckNote,survivorNote} from '@/lib/evidence';
 // Top 100 run: for each of the Top 100 Nifty 500 companies, backtest only the strategies whose buy rules are true today.
 import {TrackButton} from '@/components/Tracker';
-import {barDate} from '@/lib/signals';
+import {barDate,latestBar} from '@/lib/signals';
 import {Modes} from '@/components/Modes';
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -110,9 +110,11 @@ function Results({run}:{run:Run}){
     (!q.strategy||q.strategy===r.strategy) &&
     activeMetrics.every(k=>score(r,k)>=(k==='max_drawdown_pct'?-Math.abs(+q[k]):+q[k]))
   ).sort((a,b)=>score(b,q.sort)-score(a,q.sort)||a.symbol.localeCompare(b.symbol));
-  const exportUrl='/api/universe/runs/'+run.id+'/export?ids='+rows.map(r=>r.backtest_id).join(',')+'&format=';
+  const applied=[q.company.trim()&&'search “'+q.company.trim()+'”',q.strategy&&'strategy '+q.strategy,...activeMetrics.map(k=>metrics[k]+(k==='max_drawdown_pct'?' limit ':' at least ')+q[k])].filter(Boolean).join('; ');
+  const exportUrl='/api/universe/runs/'+run.id+'/export?ids='+rows.map(r=>r.backtest_id).join(',')+'&'+new URLSearchParams({sorted:q.sort==='max_drawdown_pct'?'Smallest drawdown':'Highest '+metrics[q.sort],filtered:applied||'None'})+'&format=';
   const day=run.signalDay;
   return <Section title={day!=null?'Simulated entry matches · '+barDate(day):'Archived sample results'}>
+    {day!=null&&day<latestBar()&&<Banner kind="warn">These matches were evaluated at the {barDate(day)} close, {latestBar()-day===1?'1 session':latestBar()-day+' sessions'} ago. They may no longer apply. Run a new scan, or track a match to evaluate it at the latest close.</Banner>}
     <p className="text-base13">{day!=null?'Open Details & actions to track a match on the dashboard or save it to the library.':'Run a new scan to enable tracking.'} <Link className="text-primary underline" href="/">Tracked strategies</Link></p>
     <p className="rounded-btn border-l-2 border-primary bg-canvas px-3 py-2 text-base13"><strong>Sample backtests</strong> replay historical examples. Different companies can show identical results. These figures do not measure the outcome of a signal.</p>
     <details className="text-base13"><summary className="cursor-pointer text-warn min-h-11 flex items-center">Before relying on these matches</summary>

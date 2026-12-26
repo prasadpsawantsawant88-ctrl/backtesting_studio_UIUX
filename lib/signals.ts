@@ -54,6 +54,12 @@ export function problem(s:Strategy):string|null{
   return null;
 }
 export function supported(s:Strategy){return problem(s)===null}
+/** The saved rules in words, so reports and cards quote the same definition. */
+export function ruleText(s:Strategy){
+  if(!supported(s))return null;
+  const side=(g:any)=>g.conditions.map((c:Node)=>[label(c.left),words[c.operator],label(c.right)].join(' ')).join(' '+g.logic+' ');
+  return {entry:side(s.entry_rules),exit:side(s.exit_rules)};
+}
 /** Demo closes depend only on the symbol and the day, so a holding can be valued even if its rules cannot run. */
 export function demoCloses(symbol:string,start:number,to:number){
   const seed=[...symbol].reduce((v,c)=>(v*31+c.charCodeAt(0))>>>0,1);
@@ -96,7 +102,7 @@ export function evaluate(s:Strategy,from:number,to:number){
   function group(g:Node){
     const checks=g.conditions.map((c:Node)=>{
       const a=compile(c.left),b=compile(c.right);
-      return (i:number)=>{
+      const test=(i:number)=>{
         const x=a(i),y=b(i);
         switch(c.operator){
           case 'crosses_above':return a(i-1)<=b(i-1)&&x>y;
@@ -108,16 +114,52 @@ export function evaluate(s:Strategy,from:number,to:number){
           default:return false;
         }
       };
+      const side=(n:Node,v:(i:number)=>number,i:number):Operand=>({name:label(n),fixed:Number.isFinite(n.value),previous:v(i-1),current:v(i)});
+      return {test,detail:(i:number)=>({operator:c.operator as string,met:test(i),left:side(c.left,a,i),right:side(c.right,b,i)})};
     });
-    return {text:g.conditions.map((c:Node)=>[label(c.left),words[c.operator],label(c.right)].join(' ')).join(' '+g.logic+' '),
-      test:(i:number)=>g.logic==='AND'?checks.every((fn:any)=>fn(i)):checks.some((fn:any)=>fn(i))};
+    const test=(i:number)=>g.logic==='AND'?checks.every((c:any)=>c.test(i)):checks.some((c:any)=>c.test(i));
+    return {text:g.conditions.map((c:Node)=>[label(c.left),words[c.operator],label(c.right)].join(' ')).join(' '+g.logic+' '),test,checks,logic:g.logic as 'AND'|'OR'};
   }
   const entry=group(s.entry_rules),exit=group(s.exit_rules);
   const bar=(day:number)=>{
     const i=day-start;
     return {day,close:close[i],buy:entry.test(i),sell:exit.test(i),values:Array.from(lines,([name,v])=>({name,previous:v[i-1],current:v[i]}))};
   };
-  return {entry:entry.text,exit:exit.text,bar};
+  /** Each condition of one rule at a close, with the last close it was true (the crossover date for crosses). */
+  const explain=(side:'entry'|'exit',day:number):Explanation=>{
+    const g=side==='entry'?entry:exit,i=day-start;
+    return {side,day,logic:g.logic,met:g.test(i),conditions:g.checks.map((c:any)=>{
+      let last:number|undefined;
+      for(let k=i;k>Math.max(1,i-LAST_TRUE_LOOKBACK);k--)if(c.test(k)){last=k+start;break}
+      return {...c.detail(i),last};
+    })};
+  };
+  return {entry:entry.text,exit:exit.text,bar,explain};
+}
+export const LAST_TRUE_LOOKBACK=250;
+export type Operand={name:string;fixed:boolean;previous:number;current:number};
+export type Condition={operator:string;met:boolean;left:Operand;right:Operand;last?:number};
+export type Explanation={side:'entry'|'exit';day:number;logic:'AND'|'OR';met:boolean;conditions:Condition[]};
+const relation:Record<string,string>={gt:'above',lt:'below',gte:'at or above',lte:'at or below'};
+const figure=(n:number)=>n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const longDate=(day:number)=>new Date(barDate(day)).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+export function conditionName(c:Condition){return c.left.name+' '+words[c.operator]+' '+c.right.name}
+/** One plain sentence about a condition at its evaluation date. */
+export function sentence(c:Condition,day:number){
+  const {left:l,right:r}=c;
+  if(c.operator.startsWith('crosses')){
+    const way=c.operator==='crosses_above'?'above':'below';
+    if(c.met)return l.name+' crossed '+way+' '+r.name+' on '+longDate(day)+'.';
+    const now=l.current>r.current?'above':l.current<r.current?'below':'level with';
+    return l.name+' did not cross '+way+' '+r.name+' on '+longDate(day)+'. It is '+now+' '+r.name+'; '+
+      (c.last!=null?'it last crossed '+way+' on '+longDate(c.last)+'.':'no such cross in the previous '+LAST_TRUE_LOOKBACK+' sessions.');
+  }
+  return l.name+' was '+figure(l.current)+' on '+longDate(day)+', which is '+(c.met?'':'not ')+relation[c.operator]+' '+(r.fixed?String(r.current):r.name+' ('+figure(r.current)+')')+'.';
+}
+export function outcome(e:Explanation){
+  const rule=e.side==='entry'?'Entry':'Exit',n=e.conditions.length,m=e.conditions.filter(c=>c.met).length;
+  const verdict=rule+' rule '+(e.met?'met':'not met');
+  return n===1?verdict+'.':verdict+': '+m+' of '+n+' conditions true, '+(e.logic==='AND'?'all are needed.':'any one is enough.');
 }
 
 type Series=ReturnType<typeof evaluate>;
@@ -137,4 +179,19 @@ export function entrySince(series:Series,day:number){
   let i=day;
   while(i>day-250&&entryOn(series,i-1))i--;
   return i;
+}
+export type SignalEvent={day:number;kind:'entry'|'exit';status:'current'|'reversed'|'past';reversed?:number};
+/** Every close from `from` to `day` where a rule turned true, newest first. */
+export function history(series:Pick<Series,'bar'>,from:number,day:number,holding?:{exit?:number}):SignalEvent[]{
+  const s=series as Series,out:SignalEvent[]=[];
+  const running=entryOn(s,day)?entrySince(s,day):undefined;
+  for(let i=from;i<=day;i++){
+    const kind=entryOn(s,i)&&!entryOn(s,i-1)?'entry':s.bar(i).sell&&!s.bar(i-1).sell?'exit':undefined;
+    if(!kind)continue;
+    let reversed:number|undefined;
+    if(kind==='entry')for(let k=i+1;k<=day;k++)if(s.bar(k).sell){reversed=k;break}
+    const current=kind==='entry'?!holding&&running===i:holding?holding.exit===i:i===day;
+    out.push({day:i,kind,status:current?'current':reversed!=null?'reversed':'past',reversed});
+  }
+  return out.reverse();
 }

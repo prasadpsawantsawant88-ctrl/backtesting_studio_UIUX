@@ -187,5 +187,12 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Validation: all tests, lint, build; headless Chromium 375 light and 1366 dark reproducing the audit cases.
 - Limits: two tabs writing at the same instant is not locked; no Vercel or physical-device check.
 
+## Phase 7.8 Signal understanding and exports
+- Cards explain the deciding condition in one sentence; details show each condition, its previous and latest values, threshold, operator, AND/OR outcome and last crossover date (`lib/signals.ts` `explain`, `components/SignalExplain.tsx`).
+- Portfolio has a Signal history tab (`history()`), recalculated from saved rules from the tracking date, up to 60 sessions, plus any pending exit. It is not a stored log, and stopped strategies are absent.
+- Dashboard opens with counts for exits, new entries, missed, unchanged and unevaluated, then holdings value and saved/tracked/held/closed counts.
+- `lib/freshness.ts` suppresses signals for stale or missing data. The preview's synthetic bars are never stale; a real feed must pass its newest bar date. Old scans carry a warning.
+- Exports carry application, company, date (IST), rules, costs and a research-only notice. The chart HTML still needs internet access for the Bokeh library.
+
 ## Recommended Next Step
-Phase 7.8 (signal explanations, signal history, dashboard order, data freshness, export audit), then 7.9. Do not begin Phase 8.
+Phase 7.9 application-wide audit and PHASE_7_FINAL_AUDIT.md. Do not begin Phase 8.
