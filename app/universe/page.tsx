@@ -5,7 +5,7 @@ import {TrackButton} from '@/components/Tracker';
 import {barDate,latestBar} from '@/lib/signals';
 import {Modes} from '@/components/Modes';
 import Link from 'next/link';
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Banner, Button, Field, Input, Select, StatusBadge, Loading, Help } from '@/components/ui';
 import { DataTable } from '@/components/DataTable';

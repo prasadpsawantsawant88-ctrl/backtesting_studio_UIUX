@@ -1,7 +1,7 @@
 'use client';
 import {useMemo,useState} from 'react';
 import {barDate,history} from '@/lib/signals';
-import {fmt,snapshot,LOOKBACK,type Watch} from '@/lib/portfolio';
+import {fmt,money,snapshot,LOOKBACK,type Watch} from '@/lib/portfolio';
 import {Button} from './ui';
 
 const STATUS={current:'Applies now',reversed:'Reversed',past:'No longer current'};
@@ -29,7 +29,7 @@ export function SignalHistory({items,day,names,matches,show}:{items:({h:Watch}&R
           <strong className={e.status==='current'?'text-primary':'text-muted'}>{STATUS[e.status]}{e.reversed!=null?' on '+barDate(e.reversed):''}</strong>
         </div>
         <p>{e.h.strategy.name} · {review}{e.kind==='exit'&&!e.h.position?' · No holding recorded':''}</p>
-        <p className="num">Close then ₹{fmt(e.bar.close)} · latest ₹{fmt(e.now)}</p>
+        <p className="num">Close then {money(e.bar.close)} · latest {money(e.now)}</p>
         <p className="text-muted num">At the signal: {e.bar.values.map(v=>v.name+' '+fmt(v.current)).join(' · ')}</p>
         <div><button className="text-primary underline min-h-11" onClick={()=>show(e.h.id)} aria-label={'See current values for '+symbol+' '+e.h.strategy.name}>See current values</button></div>
       </li>})}</ol>

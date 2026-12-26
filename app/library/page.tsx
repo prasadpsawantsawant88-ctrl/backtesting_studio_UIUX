@@ -176,7 +176,7 @@ function SavedList({saved,open}:{saved:Saved[];open:(id:number,action?:string)=>
             <input className="w-5 h-5" type="checkbox" aria-label={'Compare '+name+' v'+version} checked={checked} disabled={!checked&&selected.length>=3} onChange={()=>toggle(id)}/>
             <h3 className="font-semibold break-words">{name} · v{version}</h3>
             <strong className="text-primary">{s.instrument||'No symbol'}</strong>
-            <span className="text-chip text-muted">{s.timeframe} · {dateOnly(item.created_at)}</span>
+            <span className="text-chip text-muted">{s.timeframe==='1d'?'Daily':s.timeframe} · {dateOnly(item.created_at)}</span>
             <button className="ml-auto text-primary text-base13" aria-pressed={pinned} onClick={()=>togglePin(id)}>{pinned?'★ Favourite':'☆ Favourite'}</button>
           </div>
           <dl className="grid gap-3 md:grid-cols-2 text-base13">
@@ -217,6 +217,7 @@ export default function Library() {
   if (!ready||!saved) return <Loading label="Loading strategies…" className="" />;
   return (
     <Card><div className="p-4 lg:p-6 grid grid-cols-1 gap-4 [overflow-wrap:anywhere]">
+      <h2 className="sr-only">Strategies</h2>
       <div className="flex flex-wrap gap-3 items-center">
         <Button variant={!browse?'primary':'secondary'} aria-pressed={!browse} onClick={()=>setBrowse(false)}>Saved strategies ({saved.length})</Button>
         <Button variant={browse?'primary':'secondary'} aria-pressed={browse} onClick={()=>setBrowse(true)}>Presets ({presets.length})</Button>

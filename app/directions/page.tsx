@@ -9,6 +9,6 @@ export default function Directions() {
     .replace('<head>', '<head><base target="_top">')
     .replaceAll('location.hash', 'parent.location.hash')
     .replace('window.onhashchange=render;', "parent.addEventListener('hashchange',render);");
-  return <iframe title="Backtesting Studio design comparison" srcDoc={study}
-    style={{display:'block',width:'100%',height:'100dvh',border:0}} />;
+  return <main><h1 className="sr-only">Design comparison</h1><iframe title="Backtesting Studio design comparison" srcDoc={study}
+    style={{display:'block',width:'100%',height:'100dvh',border:0}} /></main>;
 }

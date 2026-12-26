@@ -32,7 +32,7 @@ export function DefinitionTab({ result, run }: { result: Result; run: Run }) {
           <Row k="Engine" v={Object.entries(result.engine).map(([a, b]) => `${a} ${b}`).join(', ')} /><Row k="Backtest ID / created" v={`${result.id} / ${result.created_at}`} />
         </tbody></table></div></div>
       <div><h3 className="text-section font-semibold text-text mb-2">Strategy JSON (schema {s.schema_version})</h3>
-        <pre className="font-mono text-code bg-canvas border border-line p-3 whitespace-pre-wrap overflow-auto max-h-[420px]">{JSON.stringify(s, null, 2)}</pre></div>
+        <pre tabIndex={0} aria-label="Saved strategy settings" className="font-mono text-code bg-canvas border border-line p-3 whitespace-pre-wrap overflow-auto max-h-[420px]">{JSON.stringify(s, null, 2)}</pre></div>
       <div><h3 className="text-section font-semibold text-text mb-2">Data quality</h3><DataQualityPanel quality={result.data.quality} meta={result.data.meta} />
         <p className="text-chip text-muted mt-2">Provider {result.data.meta.provider}, retrieved {result.data.meta.retrieved_at}. Warm-up history from {result.data.warmup_fetch_start ?? 'n/a'} was used for indicators only and is not part of the results.</p></div>
     </div>

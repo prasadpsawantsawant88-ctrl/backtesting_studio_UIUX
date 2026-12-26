@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import {describe} from '@/lib/ruleSummary';
 import { Icon } from './Icons';
-import { Banner, Button, Select, Input, cx } from './ui';
+import { Button, Select, Input, cx } from './ui';
 import { useApp } from '@/lib/state';
 
 type Path = number[];

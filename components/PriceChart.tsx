@@ -8,7 +8,7 @@ import { Icon } from './Icons';
 import { api } from '@/lib/api';
 import { useApp } from '@/lib/state';
 import { EXIT_LABELS, isOpen } from '@/lib/analytics';
-import { inr, inrSigned } from '@/lib/format';
+import { inrSigned } from '@/lib/format';
 import type { Trade } from '@/lib/types';
 
 export interface PriceRun {

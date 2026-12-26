@@ -3,7 +3,7 @@ import {Modes} from '@/components/Modes';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Banner, Button, Card, Chip, Field, Input, ProgressBar, Section, Select, Skeleton } from '@/components/ui';
+import { Banner, Button, Card, Chip, Field, Input, ProgressBar, Select, Skeleton } from '@/components/ui';
 import { DataQualityPanel } from '@/components/DataQuality';
 import { api } from '@/lib/api';
 import { activeDraft,readDraft,writeDraft,completeDraft,completedPath } from '@/lib/draft';

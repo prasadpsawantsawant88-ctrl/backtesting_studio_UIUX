@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Input, Button, Card, Chip, Empty, Skeleton, StatusBadge } from '@/components/ui';
+import { Input, Button, Card, Empty, Skeleton, StatusBadge } from '@/components/ui';
 import { DataTable } from '@/components/DataTable';
 import { api } from '@/lib/api';
 import { useApp } from '@/lib/state';
@@ -27,11 +27,11 @@ export default function Saved() {
   return (
     <Card><div className="p-4 lg:p-6 grid grid-cols-1 gap-4">
       {scans.length>0&&<details><summary className="cursor-pointer font-semibold">Saved scans ({scans.length})</summary>
-      {scans.map(s=><Link key={s.id} className="block py-2 text-primary underline" href={'/universe/?run='+s.id}>{new Date(s.created_at).toLocaleString()} · {s.counts.active_found} matches</Link>)}</details>}
+      {scans.map(s=><Link key={s.id} className="block py-2 text-primary underline" href={'/universe/?run='+s.id}>{new Date(s.created_at).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})} · {s.counts.active_found} matches</Link>)}</details>}
       {batches.length>0&&<section><h2 className="text-section font-semibold">Batch results</h2>
         <ul className="divide-y divide-line max-h-48 overflow-auto">{batches.map(b=><li key={b.id} className="py-2 flex flex-wrap gap-3">
           <Link className="text-primary underline" href={'/batch/?id='+b.id}>{b.instrument} · {b.count} runs</Link>
-          <span className="text-muted">{new Date(b.date).toLocaleString()} · {b.status}</span>
+          <span className="text-muted">{new Date(b.date).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})} · {b.status}</span>
         </li>)}</ul></section>}
       <Input type="search"  aria-label="Search runs" placeholder="Find a run by symbol or strategy" value={search} onChange={e=>setSearch(e.target.value)}/>
       <div className="flex flex-wrap items-center gap-3"><span>{ids.length} of 6 selected</span>

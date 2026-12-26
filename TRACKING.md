@@ -23,3 +23,10 @@ CAGR, Sharpe, drawdown and report charts are separate static backtest examples. 
 3. Share indicator and rule evaluation with the scanner and backtester. Replay every missed completed bar in order, respecting entry, exit, risk stops, fill timing and position state. Preserve both current conditions and the first unacknowledged signal with trigger values. Never infer a trade fill from an alert.
 4. Show the latest verified timestamp and data source per card. Keep a dated event history and deduplicate by strategy version, symbol, bar and event. Make notifications opt-in only.
 5. Verify both crossover directions, equality, missing sessions, no matches, split windows, multiple matches per stock, archived runs, reopening after several days and no duplicate alerts. Compare computed indicators and events with the original engine on identical inputs before enabling live tracking.
+
+## Records and history
+
+- A purchase cannot be dated before the last sale of the same rules. Same-day re-entry is allowed. Weekend and future dates are refused.
+- Removing the newest entry restores the monitoring dates that applied before it.
+- Saved records that cannot be read stay in storage, are left out of totals and are reported on screen. A strategy that cannot be evaluated shows no signal and can be removed or sold.
+- Signal history is recalculated from the saved rules each time. It is not a log of what was shown on a given day.

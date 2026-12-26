@@ -194,5 +194,9 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - `lib/freshness.ts` suppresses signals for stale or missing data. The preview's synthetic bars are never stale; a real feed must pass its newest bar date. Old scans carry a warning.
 - Exports carry application, company, date (IST), rules, costs and a research-only notice. The chart HTML still needs internet access for the Bokeh library.
 
+## Phase 7.9 Application audit
+- See `PHASE_7_FINAL_AUDIT.md` for what was tested, partly tested and not tested.
+- Added `app/not-found.tsx`; money uses `money()` for negatives.
+
 ## Recommended Next Step
-Phase 7.9 application-wide audit and PHASE_7_FINAL_AUDIT.md. Do not begin Phase 8.
+Stop here. Phase 8 needs the user's go-ahead and the decisions listed in the audit.

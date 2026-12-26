@@ -99,7 +99,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </button>
           {!showRail && <div className="absolute left-[60px] right-3 top-[17px] flex gap-2 items-center font-semibold leading-tight"><Logo /><span className="text-[19px]"><DisplayTitle text="Backtesting"/><DisplayTitle text="Studio"/></span></div>}
         </div>
-        <nav className="flex flex-col flex-1 pb-4">
+        <nav aria-label="Main" className="flex flex-col flex-1 pb-4">
           {GROUPS.map((g, gi) => (
             <div key={gi} className={gi?'mt-3':''}>
               {g.title&&(showRail?<div className="mx-3 mb-3 border-t border-white/15" aria-hidden="true"/>:<div className="ml-5 mb-1 text-chip font-semibold text-muted">{g.title}</div>)}
@@ -126,8 +126,8 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
           <div id="header-slot" className="empty:hidden max-sm:order-last max-sm:w-full flex items-center gap-2 mt-[3px] lg:mt-[3px]" />
           {path!=='/new' && <Button variant={OWN_PRIMARY.includes(path)?'secondary':'primary'} onClick={()=>router.push('/new/')}><span className="max-sm:hidden">New backtest</span><span className="sm:hidden">New</span></Button>}
+          <p className="basis-full order-last m-0 pt-1 text-chip text-muted">UI preview · Synthetic examples only. Changes are stored in this browser. Runs replay sample results.</p>
         </header>
-        <div className="px-4 lg:px-6 pb-4 text-chip text-muted">UI preview · Synthetic examples only. Changes are stored in this browser. Runs replay sample results.</div>
         <main className="flex-1 mx-3 sm:mx-4 lg:mx-6 min-w-0">
           {bootError ? <div className="p-6"><Banner kind="error" title="Preview data unavailable">{bootError}. Reload the page and check that browser storage is enabled.</Banner></div>
             : !ready ? <Loading label="Loading…" className="p-6 text-muted" /> : children}

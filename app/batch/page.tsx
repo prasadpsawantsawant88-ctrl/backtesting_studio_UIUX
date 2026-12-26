@@ -43,7 +43,7 @@ function TodaySignals({ id }: { id: string }) {
         <label className="text-chip text-muted flex gap-2 items-center"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} />Also show strategies with no signal</label>
         <DataTable<SigRow & Record<string, any>> caption="Signals on the latest bar" rows={rows as any} pageSizes={[25, 50, 100]} rowKey={r => r.id} empty="No strategy has an entry signal on the latest completed bar."
           cols={[
-            { key: 'name', label: 'Strategy', render: r => <Link className="text-primary underline" href={`/results/?id=${r.id}&batch=${id}`}>{r.name}</Link> },
+            { key: 'name', label: 'Strategy', render: r => <Link className="text-primary underline whitespace-nowrap" href={`/results/?id=${r.id}&batch=${id}`}>{r.name}</Link> },
             { key: 'signal', label: 'Signal', render: r => r.signal === 'long' ? <strong className="text-gain">Buy at next open</strong> : r.signal === 'short' ? <strong className="text-loss">Sell short at next open</strong> : r.signal === 'error' ? <span className="text-loss">error</span> : <span className="text-muted">none</span> },
             { key: 'section', label: 'Type', render: r => <span className="text-muted">{r.section}</span> },
             { key: 'summary', label: 'Why (click for the working)', render: r => <details><summary className="cursor-pointer text-chip">{r.summary}</summary>
@@ -110,7 +110,7 @@ function Inner() {
         {bh != null && <p className="text-base13 text-body">Buy and hold over the same window: <strong className={signClass(bh)}>{ret(bh)}</strong> (executable, after costs).</p>}
         <DataTable<Row> caption="Strategy results" rows={rows} pageSizes={[50, 100, 200]} rowKey={r => r.id ?? r.name} empty="Nothing matches this filter."
           cols={[
-            { key: 'name', label: 'Strategy', render: r => r.id && r.status === 'done' ? <Link className="text-primary underline" href={`/results/?id=${r.id}&batch=${id}`}>{r.name}</Link> : <span title={r.error ?? ''}>{r.name}</span> },
+            { key: 'name', label: 'Strategy', render: r => r.id && r.status === 'done' ? <Link className="text-primary underline whitespace-nowrap" href={`/results/?id=${r.id}&batch=${id}`}>{r.name}</Link> : <span title={r.error ?? ''}>{r.name}</span> },
             { key: 'section', label: 'Type', render: r => <span className="text-muted">{r.section}</span> },
             { key: 'status', label: 'Status', render: r => r.status === 'done' ? (r.n_trades === 0 ? <StatusBadge tone="warn">No trades</StatusBadge> : <StatusBadge tone="good">Done</StatusBadge>) : <StatusBadge tone={r.status === 'failed' ? 'bad' : 'muted'} title={r.error ?? ''}>{r.status[0].toUpperCase() + r.status.slice(1)}{r.error ? `: ${r.error.slice(0, 60)}` : ''}</StatusBadge> },
             { key: 'total_return_pct', label: 'Return', align: 'right', render: r => <span className={signClass(r.total_return_pct)}>{ret(r.total_return_pct)}</span> },

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Banner, Button, Card, Chip, Field, Input, Section, Select } from '@/components/ui';
+import { Button, Card, Chip, Field, Input, Section, Select } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useApp } from '@/lib/state';
 
@@ -11,7 +11,7 @@ export default function Settings() {
   const add = async () => { if (!sym.trim()) return; try { setWatch(await api(`/api/watchlist/${encodeURIComponent(sym.trim())}`, { method: 'POST' })); setSym(''); } catch (e: any) { toast(e.message, 'error'); } };
   const remove = async (x: string) => setWatch(await api(`/api/watchlist/${encodeURIComponent(x)}`, { method: 'DELETE' }));
   return (
-    <Card><div className="p-4 lg:p-6 grid gap-6 max-w-[860px]">
+    <Card><div className="p-4 lg:p-6 grid grid-cols-1 gap-6 max-w-[860px] [overflow-wrap:anywhere]">
       <div><Section title="Appearance" /><Field label="Theme"><Select value={themePref} onChange={e => setThemePref(e.target.value as any)}><option value="system">Match system</option><option value="light">Light</option><option value="dark">Dark</option></Select></Field></div>
       <div><Section title="Data sources" />
         {s && <ul className="grid gap-2">

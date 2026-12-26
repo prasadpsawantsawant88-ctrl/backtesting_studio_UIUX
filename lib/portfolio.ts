@@ -106,3 +106,4 @@ export function missed(h:Watch,day:number){
   return {...event,reversed,others:events.length-1,close:series.bar(event.day).close,latest:series.bar(day).close};
 }
 export const fmt=(n?:number)=>n==null||!Number.isFinite(n)?'—':n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+export const money=(n?:number)=>n==null||!Number.isFinite(n)?'—':(n<0?'−\u2060₹':'₹')+fmt(Math.abs(n));
