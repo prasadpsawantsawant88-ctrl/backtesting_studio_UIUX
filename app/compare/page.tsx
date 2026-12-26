@@ -1,4 +1,5 @@
 'use client';
+import {workspace} from "@/lib/workspace";
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Input, Banner, Button, Card, Chip, Empty, LegendChip, Section } from '@/components/ui';
@@ -17,9 +18,9 @@ export default function Compare() {
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   useEffect(() => { api('/api/backtests').then(l => setList(l.filter((x: any) => x.status === 'done'))).catch(() => {}); }, []);
   const [saved,setSaved]=useState<string[][]>([]);
-  useEffect(()=>{setSaved(JSON.parse(localStorage.getItem('preview.comparisons')||'[]'))},[]);
+  useEffect(()=>{setSaved(JSON.parse(workspace.getItem('preview.comparisons')||'[]'))},[]);
   function saveGroups(groups:string[][]){
-    try{localStorage.setItem('preview.comparisons',JSON.stringify(groups));setSaved(groups)}
+    try{workspace.setItem('preview.comparisons',JSON.stringify(groups));setSaved(groups)}
     catch{toast('Browser storage is full.','error')}
   }
   const [library,setLibrary]=useState(false);

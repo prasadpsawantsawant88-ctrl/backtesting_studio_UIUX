@@ -1,3 +1,4 @@
+import {workspace} from "@/lib/workspace";
 import {useEffect,useState} from 'react';
 import {barDate,demoCloses,entrySince,evaluate,latestBar,missedEvents,problem} from './signals';
 import {applyFill,applyRemoveFill,identity,parseBook,serialise,validFill,type Book,type Fill,type Watch} from './ledger';
@@ -6,14 +7,14 @@ export * from './ledger';
 
 const key='preview.portfolio.v2',event='portfolio-change';
 export function book():Book{
-  const data=localStorage.getItem(key);
+  const data=workspace.getItem(key);
   if(data)return parseBook(data,latestBar());
-  const old=JSON.parse(localStorage.getItem('preview.tracked.v1')||'[]');
+  const old=JSON.parse(workspace.getItem('preview.tracked.v1')||'[]');
   // The old preview automatically assumed ownership and recorded no fills.
   return parseBook(JSON.stringify({rows:old.map((h:any)=>({...h,position:undefined,legacy:!!h?.held})),closed:[]}),latestBar());
 }
 function commit(value:Book){
-  localStorage.setItem(key,serialise(value));
+  workspace.setItem(key,serialise(value));
   window.dispatchEvent(new Event(event));
 }
 export type Loaded=Book&{corrupt?:boolean};
@@ -27,10 +28,10 @@ export function useBook(){
   },[]);
   return data;
 }
-export function storedText(){return localStorage.getItem(key)??localStorage.getItem('preview.tracked.v1')??''}
+export function storedText(){return workspace.getItem(key)??workspace.getItem('preview.tracked.v1')??''}
 /** Keeps a copy of the unreadable text before starting an empty portfolio. */
 export function startOver(){
-  localStorage.setItem(key+'.unreadable.'+Date.now(),storedText());
+  workspace.setItem(key+'.unreadable.'+Date.now(),storedText());
   commit({rows:[],closed:[]});
 }
 /** Why this tracked item cannot be evaluated, or null. */

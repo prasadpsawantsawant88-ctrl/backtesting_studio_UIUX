@@ -1,4 +1,5 @@
 'use client';
+import {isLocal} from "@/lib/workspace";
 import {breathTitles} from './breathTitles';
 import {onDownload} from '@/lib/exports';
 // Group destinations by task. Keep mobile and desktop navigation in sync.
@@ -18,7 +19,7 @@ const GROUPS: { title:string; items:[string,string,IconName][] }[] = [
 const BOTTOM: [string, string, IconName][] = [['/settings/', 'Settings', 'settings'], ['/help/', 'Help', 'help'], ['/account/', 'Account', 'account']];
 const TITLES: Record<string, string> = { '/': 'Dashboard','/portfolio':'Portfolio', '/new': 'New backtest', '/builder': 'Strategy builder', '/library': 'Strategy library', '/results': 'Backtest results', '/compare': 'Compare runs', '/batch':'Batch results', '/saved': 'Run history', '/universe': 'Top 100 scan', '/settings': 'Data sources and settings', '/help': 'Help', '/account': 'Account' };
 
-const DESCRIPTIONS: Record<string, string> = { '/': 'What needs review after the latest close.', '/portfolio': 'Simulated holdings, closed positions and transactions.', '/new': 'Pick a company and strategy, then run a sample backtest.', '/builder': 'Define entry, exit and risk rules.', '/library': 'Saved and preset strategies.', '/results': 'Performance, risk and trades for one run.', '/compare': 'Compare backtest runs side by side.', '/batch': 'Results for several strategies on one company.', '/saved': 'Completed backtests stored in this browser.', '/universe': 'Find entry signals across the Top 100 list.', '/settings': 'Data sources and preferences.', '/help': 'How the studio works and what its terms mean.', '/account': 'Your preview account.' };
+const DESCRIPTIONS: Record<string, string> = { '/': 'What needs review after the latest close.', '/portfolio': 'Simulated holdings, closed positions and transactions.', '/new': 'Pick a company and strategy, then run a sample backtest.', '/builder': 'Define entry, exit and risk rules.', '/library': 'Saved and preset strategies.', '/results': 'Performance, risk and trades for one run.', '/compare': 'Compare backtest runs side by side.', '/batch': 'Results for several strategies on one company.', '/saved': 'Completed backtests saved locally.', '/universe': 'Find entry signals across the Top 100 list.', '/settings': 'Data sources and preferences.', '/help': 'How the studio works and what its terms mean.', '/account': 'Your preview account.' };
 // Pages with their own main action get a quieter header button.
 const OWN_PRIMARY = ['/builder','/compare','/universe','/batch','/library'];
 
@@ -126,7 +127,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
           <div id="header-slot" className="empty:hidden max-sm:order-last max-sm:w-full flex items-center gap-2 mt-[3px] lg:mt-[3px]" />
           {path!=='/new' && <Button variant={OWN_PRIMARY.includes(path)?'secondary':'primary'} onClick={()=>router.push('/new/')}><span className="max-sm:hidden">New backtest</span><span className="sm:hidden">New</span></Button>}
-          <p className="basis-full order-last m-0 pt-1 text-chip text-muted">UI preview · Synthetic examples only. Changes are stored in this browser. Runs replay sample results.</p>
+          <p className="basis-full order-last m-0 pt-1 text-chip text-muted">UI preview · Synthetic examples only. {isLocal()?'Demo records use local SQLite.':'Changes are stored in this browser.'} Runs replay sample results.</p>
         </header>
         <main className="flex-1 mx-3 sm:mx-4 lg:mx-6 min-w-0">
           {bootError ? <div className="p-6"><Banner kind="error" title="Preview data unavailable">{bootError}. Reload the page and check that browser storage is enabled.</Banner></div>

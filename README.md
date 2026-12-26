@@ -4,9 +4,17 @@
 2. Extract the full repository ZIP, then double-click **start.bat**. Internet is required for the first dependency installation. Allow several minutes for the initial build.
 3. Keep the terminal open while using [the dashboard](http://127.0.0.1:8432/). Press Ctrl+C to stop. Double-click again to reopen. No cloud account or hosting is required.
 
-Normal launches reuse the virtual environment and compiled dashboard. After source changes stop Studio and relaunch. If port 8432 is occupied, close that other process first. Do not change the address if you want the same browser data. Keep this service on loopback.
+Normal launches reuse the virtual environment and compiled dashboard. After source changes stop Studio and relaunch. If port 8432 is occupied, close that other process first. Keep this service on loopback.
 
-The dashboard is still a synthetic preview. Browser records belong to this address and browser profile. They do not transfer from the hosted preview. Clearing site data can erase them. The dashboard link opens the isolated [Python review](service/README.md) for a historical CSV. CSV results are in memory. No automatic price refresh or broker orders.
+## Local storage and recovery
+
+The local dashboard stores demo records in `%LOCALAPPDATA%\BacktestingStudio\studio.sqlite3` outside the source folder. On macOS/Linux the default is `~/.local/share/BacktestingStudio/studio.sqlite3`. Use one Windows account per private workspace. Anyone with access to this local user or machine may be able to read it. The database and JSON backups are unencrypted.
+
+On first start with an empty database, Studio offers to copy supported records from this browser at http://127.0.0.1:8432. It leaves the originals alone. Other origins such as Vercel cannot automatically transfer. The dashboard remains simulated. Your CSV review stays separate and in memory.
+
+In Settings → Local database, download a demo backup before making changes or moving computers. Restore a trusted Studio JSON backup there and confirm replacement. Undo last restore swaps in the most recent recovery copy, including replacing subsequent edits. Each restore retains the prior workspace inside the database. Keep independent backups elsewhere in case of disk loss.
+
+Wait for Saving to finish before shutting down. If another tab writes first, download your unsaved copy if needed, then reload and repeat your last change. Backups contain full workspace snapshots, not mergeable change sets.
 
 ## Frontend development
 
@@ -24,7 +32,7 @@ Use Node 22 or 24 and run `npm ci`, then `npm run dev`. Open [localhost](http://
 - The 119 presets, indicator catalogue, instruments and bundled company list come from the original project. The sample files contain four single-window runs and one split run generated with its synthetic provider for 2024–25.
 - The browser adapter in `lib/api.ts` replays these examples. Changing a symbol, rule or period does not compute new returns. Indicator additions, validation, progress and the universe scan are illustrative. No live prices, signals or orders are requested.
 - Sample PDF and spreadsheet exports are simplified. Native HTML charts load Bokeh from its CDN. The other charts use the bundled Plotly package.
-- History, watchlists and strategy versions live in browser storage for this origin. Drafts use session storage. Clear site data to restore the seeded examples. Different preview URLs have separate storage.
+- The standalone static preview uses browser storage. The Windows launcher uses SQLite for portfolio, watchlist, strategies, favourites, runs, batches, scans and comparisons. Layout preferences and drafts remain browser-specific.
 - The older universe run URL forwards to the current universe page. The results grid is constrained to the viewport on narrow screens.
 
 ## Phase 2 navigation checks
@@ -86,6 +94,6 @@ Tracking follows daily signals without recording a fill. Deleting an original ru
 
 ### Phase 2I — After-market review and portfolio
 
-The dashboard queues rule signals by simulated close, with unresolved exits first. Mark reviewed acknowledges a signal for that close in browser storage. Undo review restores it. Neither changes quantities. Entries are evaluated on the latest simulated bar. The first exit after a recorded purchase remains visible until a sale is recorded and requires fresh review at each subsequent close.
+The dashboard queues rule signals by simulated close, with unresolved exits first. Mark reviewed acknowledges a signal for that close in the workspace. Undo review restores it. Neither changes quantities. Entries are evaluated on the latest simulated bar. The first exit after a recorded purchase remains visible until a sale is recorded and requires fresh review at each subsequent close.
 
 Portfolio totals use manual demo fills and simulated closes before fees. Search narrows the list while totals cover all positions. Each strategy is accounted for separately. The weekday clock switches at 16:00 IST and does not model exchange holidays.

@@ -1,4 +1,5 @@
 'use client';
+import {workspace} from "@/lib/workspace";
 import Link from 'next/link';
 import {useBook,identity} from '@/lib/portfolio';
 import {supported} from '@/lib/signals';
@@ -66,7 +67,7 @@ function SavedList({saved,open}:{saved:Saved[];open:(id:number,action?:string)=>
     ).catch(()=>toast('Could not check the original runs.','error'));
   },[saved,toast]);
   const [pins,setPins]=useState<number[]>(()=>{
-    try{return JSON.parse(localStorage.getItem(pinKey)||'[]')}catch{return []}
+    try{return JSON.parse(workspace.getItem(pinKey)||'[]')}catch{return []}
   });
   const [view,setView]=useState<typeof initial>(()=>{
     try{
@@ -81,7 +82,7 @@ function SavedList({saved,open}:{saved:Saved[];open:(id:number,action?:string)=>
   const change=(patch:Partial<typeof initial>)=>setView(prev=>({...prev,...patch}));
   const togglePin=(id:number)=>{
     const next=pins.includes(id)?pins.filter(x=>x!==id):[...pins,id];
-    try{localStorage.setItem(pinKey,JSON.stringify(next));setPins(next)}
+    try{workspace.setItem(pinKey,JSON.stringify(next));setPins(next)}
     catch{toast('Unable to save favourites in this browser.','error')}
   };
   const tracked=new Set(rows.map(w=>identity(w.strategy)));

@@ -1,3 +1,4 @@
+import {LocalWorkspace} from "@/components/LocalWorkspace";
 import type { Metadata } from 'next';
 import '@fontsource-variable/inter/index.css';
 import '@fontsource/jetbrains-mono/400.css';
@@ -14,7 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
-      <body><AppProvider><Shell>{children}</Shell></AppProvider></body>
+      <body><LocalWorkspace><AppProvider><Shell>{children}</Shell></AppProvider></LocalWorkspace></body>
     </html>
   );
 }

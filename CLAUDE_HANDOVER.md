@@ -208,3 +208,7 @@ Python service lives in service/. Follow service/README.md. The original compile
 ## Local Windows direction supersedes hosted rollout
 
 The user runs start.bat on their own PC. No deployment, hosted login or Supabase required. launch.py builds the dashboard on first use and serves it with service/local.py at http://127.0.0.1:8432/. The historical review is under /review/. Linux Chromium smoke checks covered the dashboard, CSV example, file upload, validation, return navigation and existing-server detection. Windows cmd and fresh Windows package installs remain untested. Next prefer local SQLite and exportable backups with explicit migration. Keep demo and actual records separate.
+
+## Phase 9.2 local SQLite
+
+The Windows origin uses service/storage.py via lib/workspace.ts and LocalWorkspace. Bootstrap before AppProvider. Revision checks reject stale writes. Settings exports demo JSON and supports replacement with recovery. Static hosting keeps its own browser records. Tests use temporary databases. Run python -m unittest service.test_storage service.test_review. Imported files are in memory only. Next address licensed historical data, session coverage and distinct production tables before using real holdings. Never promote demo records.

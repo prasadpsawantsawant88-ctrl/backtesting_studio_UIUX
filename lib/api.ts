@@ -1,5 +1,6 @@
+import {workspace} from "@/lib/workspace";
 import {barDate,latestBar,evaluate,reverseSma,supported} from './signals';
-// Browser-only adapter. Keep sample price series out of localStorage.
+// Browser-only adapter. Keep sample price series out of workspace.
 type Item = Record<string, any>;
 const cache = new Map<string, Promise<any>>();
 function fixture(name: string) {
@@ -16,7 +17,7 @@ function fixture(name: string) {
 const now = () => new Date().toISOString();
 const uid = () => Math.random().toString(36).slice(2, 11);
 function read(key: string, fallback: any = []) {
-  const raw = localStorage.getItem('preview.' + key);
+  const raw = workspace.getItem('preview.' + key);
   if (raw == null) return fallback;
   try {
     const value = JSON.parse(raw) ?? fallback;
@@ -24,12 +25,12 @@ function read(key: string, fallback: any = []) {
     return Array.isArray(value) ? value.filter(Boolean) : value;
   } catch {
     // Keep the unreadable text so nothing is lost when this list is next saved.
-    localStorage.setItem('preview.' + key + '.unreadable', raw);
+    workspace.setItem('preview.' + key + '.unreadable', raw);
     return fallback;
   }
 }
 function save(key: string, value: any) {
-  localStorage.setItem('preview.' + key, JSON.stringify(value));
+  workspace.setItem('preview.' + key, JSON.stringify(value));
   return value;
 }
 const samples = [
