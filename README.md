@@ -97,3 +97,17 @@ Tracking follows daily signals without recording a fill. Deleting an original ru
 The dashboard queues rule signals by simulated close, with unresolved exits first. Mark reviewed acknowledges a signal for that close in the workspace. Undo review restores it. Neither changes quantities. Entries are evaluated on the latest simulated bar. The first exit after a recorded purchase remains visible until a sale is recorded and requires fresh review at each subsequent close.
 
 Portfolio totals use manual demo fills and simulated closes before fees. Search narrows the list while totals cover all positions. Each strategy is accounted for separately. The weekday clock switches at 16:00 IST and does not model exchange holidays.
+
+## NSE price history on the local dashboard
+
+After updating the project, close the old launcher and run start.bat again with internet available. Expand **NSE price history · local research** above the simulated dashboard. Enter an NSE equity ticker such as RELIANCE or M&M. The optional .NS suffix is accepted. Select two different SMA periods between 2 and 500.
+
+- **Download or refresh** requests up to ten years on first use. Subsequent requests recheck 30 calendar days before the last saved observation through yesterday in India. An overlapping price adjustment or a new dividend or split triggers a full equity refresh. The processed count includes overlap.
+- **Read cache** uses SQLite only. Rerun with other periods offline. The symbol field suggests saved tickers. Check the displayed observation date and retrieval time.
+- **Recheck full history** requests another ten-year window for the stock and NIFTY reference. Use for older corrections or suspected gaps. Prior rows outside that window are retained.
+
+Source is Yahoo Finance via [yfinance](https://ranaroussi.github.io/yfinance/), for personal historical research subject to the provider's terms. No automatic requests for watchlist holdings. No guarantee of complete sessions, availability or corporate action accuracy. The current Indian date is excluded even after market close. The reference uses observed ^NSEI dates, not an official exchange calendar. Sessions missing in both feeds may escape detection. The current ticker is not a point-in-time universe.
+
+The panel displays provider close and adjusted close separately. Only adjusted closes feed the historical SMA comparison. The first period crossing above the second marks entry and crossing below marks exit. A relationship remaining true is not a new event. These dates do not represent actual trades. Review warnings for zero volume, missing dates and large adjusted moves. A recent issue in the evaluation window or a reference end-date mismatch suppresses the comparison. No prices are interpolated.
+
+The local database holds Yahoo OHLC, adjusted close, volume, dividends and split values separately from demo records. The demo JSON backup excludes this rebuildable cache. No prices are committed to the repository. Refreshes replace overlapping values without a revision archive. For a full local backup, stop Studio and copy studio.sqlite3 to a private location. The existing backtest, Top 100 and portfolio screens still use sample data.

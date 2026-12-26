@@ -1,4 +1,5 @@
 'use client';
+import {MarketHistory} from "@/components/MarketHistory";
 import {Tracker} from '@/components/Tracker';
 import {readDraft,type Draft} from '@/lib/draft';
 import Link from 'next/link';
@@ -24,6 +25,7 @@ export default function Dashboard() {
   return (
     <Card>
       {local && <div className="px-4 lg:px-6 pt-5 pb-2">
+        <MarketHistory />
         <a className="font-semibold underline" href="/review/">Review a historical CSV with Python</a>
         <p className="text-muted text-base13 mt-1">Your file stays on this PC. The dashboard below uses sample prices.</p>
       </div>}

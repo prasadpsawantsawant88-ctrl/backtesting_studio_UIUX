@@ -212,3 +212,7 @@ The user runs start.bat on their own PC. No deployment, hosted login or Supabase
 ## Phase 9.2 local SQLite
 
 The Windows origin uses service/storage.py via lib/workspace.ts and LocalWorkspace. Bootstrap before AppProvider. Revision checks reject stale writes. Settings exports demo JSON and supports replacement with recovery. Static hosting keeps its own browser records. Tests use temporary databases. Run python -m unittest service.test_storage service.test_review. Imported files are in memory only. Next address licensed historical data, session coverage and distinct production tables before using real holdings. Never promote demo records.
+
+## Phase 9.3 local historical prices
+
+service/market.py and components/MarketHistory.tsx provide manual NSE daily history and cache-only SMA review. Run python -m unittest service.test_market service.test_storage service.test_review. Tested a ten-year RELIANCE.NS request, overlapping refresh and browser cache recovery after restart at 320px. Only the dedicated historical panel uses downloaded prices. Next 9.4 needs an authoritative session calendar, provider finality checks, revision handling and missed-session catch-up before enabling same-day alerts. Do not promote demo records.
