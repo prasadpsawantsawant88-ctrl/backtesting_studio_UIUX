@@ -9,6 +9,12 @@ import { useApp } from '@/lib/state';
 import { dateOnly } from '@/lib/format';
 
 export default function Dashboard() {
+  const [local, setLocal] = useState(false);
+  useEffect(() => {
+    if (location.hostname === '127.0.0.1' && location.port === '8432') {
+      fetch('/local-status').then(r => r.json()).then(s => setLocal(s.app === 'studio-local')).catch(() => {});
+    }
+  }, []);
   const { ready, setStrategy, setAsset } = useApp();
   const [draft,setDraft]=useState<Draft|null>(null);
   useEffect(()=>{setDraft(readDraft())},[]);
@@ -17,6 +23,10 @@ export default function Dashboard() {
   useEffect(() => { api('/api/universe/runs').then(setScans).catch(()=>{}); api('/api/backtests').then(setRuns).catch(() => setRuns([])); api('/api/watchlist').then(setWatch).catch(() => {}); }, []);
   return (
     <Card>
+      {local && <div className="px-4 lg:px-6 pt-5 pb-2">
+        <a className="font-semibold underline" href="/review/">Review a historical CSV with Python</a>
+        <p className="text-muted text-base13 mt-1">Your file stays on this PC. The dashboard below uses sample prices.</p>
+      </div>}
       <Tracker />
       <h2 className="px-4 lg:px-6 pt-5 text-section font-semibold">Research activity</h2>
       <Split

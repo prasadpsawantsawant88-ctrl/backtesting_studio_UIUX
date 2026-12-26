@@ -12,7 +12,7 @@ button:disabled{opacity:.6}h2{margin:0;font-size:22px}h3{margin-bottom:8px}
 #result{border-top:4px solid #107367;overflow-wrap:anywhere}#message{color:#973713}li{margin-bottom:10px}
 @media(prefers-color-scheme:dark){body{background:#0c2223;color:#e7f5f1}form,section,input,button{background:#163332;border-color:#537b76}small,p{color:#bbe2d8}#message{color:#ffbb96}}
 </style>
-<main><header><small>BACKTESTING STUDIO / LOCAL RESEARCH</small><h1>Historical crossover review</h1>
+<main><a id="back" hidden style="color:inherit" href="/">← Dashboard</a><header><small>BACKTESTING STUDIO / LOCAL RESEARCH</small><h1>Historical crossover review</h1>
 <p>Check one past close against the previous observation. Files stay on this computer. This review leaves your portfolio unchanged.</p></header>
 <form id="form"><div class="grid">
 <label>Symbol<input name="symbol" required maxlength="32" placeholder="e.g. VEDL.NS"></label>
@@ -27,6 +27,7 @@ button:disabled{opacity:.6}h2{margin:0;font-size:22px}h3{margin-bottom:8px}
 <div role="alert" id="message"></div><section id="result" aria-live="polite" hidden></section>
 <script>
 const form=document.querySelector('form'), result=document.querySelector('#result'), message=document.querySelector('#message'), file=document.querySelector('#file');
+if(location.pathname==='/review/')document.querySelector('#back').hidden=false;
 let revision=0;
 function reset(){revision++;result.hidden=true;result.replaceChildren();message.textContent=''}
 form.oninput=reset;
@@ -41,7 +42,7 @@ async function run(sample){
  const f=file.files[0];if(!f||f.size>500000)throw Error('Select a CSV up to 500 KB.');
  data.csv=await f.text();data.left=Number(data.left);data.right=Number(data.right)
  }
- const response=await fetch('/v1/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ const response=await fetch(new URL('v1/review', location.href),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
  const r=await response.json();if(id!==revision)return;
  if(!response.ok)throw Error(typeof r.detail==='string'?r.detail:'Check the symbol, dates and SMA periods.');
  const [a,b]=r.periods;

@@ -1,12 +1,14 @@
-# Backtesting Studio UI preview
+# Backtesting Studio on Windows
 
-The deployed Next.js interface uses synthetic examples. The independent [local Python review](service/README.md) can evaluate a historical CSV with the original compiler. See the [integration audit](docs/PHASE_8.md) for the rollout plan.
+1. Install Python 3.12 with the Python launcher and Node.js 22 or 24 with npm. Use a writable project folder.
+2. Extract the full repository ZIP, then double-click **start.bat**. Internet is required for the first dependency installation. Allow several minutes for the initial build.
+3. Keep the terminal open while using [the dashboard](http://127.0.0.1:8432/). Press Ctrl+C to stop. Double-click again to reopen. No cloud account or hosting is required.
 
-## Deploy on Vercel
+Normal launches reuse the virtual environment and compiled dashboard. After source changes stop Studio and relaunch. If port 8432 is occupied, close that other process first. Do not change the address if you want the same browser data. Keep this service on loopback.
 
-Import this repository and select main. Use the repository root and the Next.js preset. Leave the install command, build command and output directory at their defaults. No API keys, environment variables, database or Python process are required.
+The dashboard is still a synthetic preview. Browser records belong to this address and browser profile. They do not transfer from the hosted preview. Clearing site data can erase them. The dashboard link opens the isolated [Python review](service/README.md) for a historical CSV. CSV results are in memory. No automatic price refresh or broker orders.
 
-## Run locally
+## Frontend development
 
 Use Node 22 or 24 and run `npm ci`, then `npm run dev`. Open [localhost](http://localhost:3000). Run `npm run lint` for TypeScript checks and `npm run build` for a static export in `out/`.
 

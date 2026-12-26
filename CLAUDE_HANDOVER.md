@@ -204,3 +204,7 @@ Phase 8 audit completed against fb5ed09. Read docs/PHASE_8.md for scope, parity 
 ## Phase 9.1 local foundation
 
 Python service lives in service/. Follow service/README.md. The original compiler evaluates historical SMA pairs in isolation. Six API tests and local Chromium smoke checks (320, 375 dark, 1366) passed. Frontend type check, eight test files and static build passed. Real feed, hosted auth, database, full engine, persistent signal snapshots, connected dashboard, validation and production deployment remain open. Never substitute browser demo records for confirmed holdings. Next validate data rights and session coverage, then establish owner-isolated storage. See docs/PHASE_8.md.
+
+## Local Windows direction supersedes hosted rollout
+
+The user runs start.bat on their own PC. No deployment, hosted login or Supabase required. launch.py builds the dashboard on first use and serves it with service/local.py at http://127.0.0.1:8432/. The historical review is under /review/. Linux Chromium smoke checks covered the dashboard, CSV example, file upload, validation, return navigation and existing-server detection. Windows cmd and fresh Windows package installs remain untested. Next prefer local SQLite and exportable backups with explicit migration. Keep demo and actual records separate.
