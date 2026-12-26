@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Historical review · Backtesting Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f6;color:#163434;font:16px/1.5 system-ui}
+main{max-width:980px;margin:auto;padding:clamp(16px,4vw,44px)}header{border-top:4px solid #107367;padding-top:16px}
+small{color:#146458;font-weight:700;letter-spacing:.08em}h1{font:clamp(32px,5vw,46px) Georgia;margin:14px 0}
+p{margin:8px 0 16px;color:#425c5b}section,form{border:1px solid #cddbd7;background:white;border-radius:16px;padding:clamp(16px,3vw,28px);margin-top:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:16px}
+label{display:block;font-weight:600}input,button{width:100%;padding:10px;font:inherit;min-height:46px;border:1px solid #9cb4b0;border-radius:9px;background:white;color:inherit;margin-top:5px}
+button{cursor:pointer;font-weight:600}button[type=submit]{background:#096b60;color:white;border-color:#096b60}
+button:disabled{opacity:.6}h2{margin:0;font-size:22px}h3{margin-bottom:8px}
+#result{border-top:4px solid #107367;overflow-wrap:anywhere}#message{color:#973713}li{margin-bottom:10px}
+@media(prefers-color-scheme:dark){body{background:#0c2223;color:#e7f5f1}form,section,input,button{background:#163332;border-color:#537b76}small,p{color:#bbe2d8}#message{color:#ffbb96}}
+</style>
+<main><header><small>BACKTESTING STUDIO / LOCAL RESEARCH</small><h1>Historical crossover review</h1>
+<p>Check one past close against the previous observation. Files stay on this computer. This review leaves your portfolio unchanged.</p></header>
+<form id="form"><div class="grid">
+<label>Symbol<input name="symbol" required maxlength="32" placeholder="e.g. VEDL.NS"></label>
+<label>Source and adjustment basis<input name="source" required maxlength="120" placeholder="Provider · split adjusted"></label>
+<label>Review date (last row)<input type="date" name="as_of" required></label>
+<label>Daily CSV<input type="file" id="file" accept=".csv,text/csv"></label>
+<label>First SMA period<input name="left" type="number" min="2" max="500" value="50" required></label>
+<label>Second SMA period<input name="right" type="number" min="2" max="500" value="20" required></label>
+</div>
+<p>Use Date,Close with YYYY-MM-DD dates, oldest first. Include one row per trading session. Check gaps and corporate actions yourself. An upward cross of the first SMA signals entry, a downward cross signals exit.</p>
+<div class="grid"><button type="submit">Review file</button><button id="example" type="button">Try a synthetic example</button></div></form>
+<div role="alert" id="message"></div><section id="result" aria-live="polite" hidden></section>
+<script>
+const form=document.querySelector('form'), result=document.querySelector('#result'), message=document.querySelector('#message'), file=document.querySelector('#file');
+let revision=0;
+function reset(){revision++;result.hidden=true;result.replaceChildren();message.textContent=''}
+form.oninput=reset;
+function add(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+async function run(sample){
+ reset();const id=revision;
+ try{
+ const data=Object.fromEntries(new FormData(form));
+ if(sample){
+ Object.assign(data,{symbol:'DEMO',source:'Synthetic example · no market data',left:3,right:2,as_of:'2024-01-05',csv:'Date,Close\n2024-01-01,3\n2024-01-02,3\n2024-01-03,3\n2024-01-04,1\n2024-01-05,1'})
+ }else{
+ const f=file.files[0];if(!f||f.size>500000)throw Error('Select a CSV up to 500 KB.');
+ data.csv=await f.text();data.left=Number(data.left);data.right=Number(data.right)
+ }
+ const response=await fetch('/v1/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ const r=await response.json();if(id!==revision)return;
+ if(!response.ok)throw Error(typeof r.detail==='string'?r.detail:'Check the symbol, dates and SMA periods.');
+ const [a,b]=r.periods;
+ const line=o=>o.day+' · SMA '+a+' = '+o.left.toFixed(4)+' · SMA '+b+' = '+o.right.toFixed(4);
+ add(result,'small',r.symbol+' / '+r.as_of);
+ add(result,'h2',r.event?r.event+' crossover':'No new crossover');
+ add(result,'p',r.source+' · '+r.observations+' observations · Historical data only');
+ add(result,'h3','SMA '+a+' '+(r.relationship==='equal'?'equals':'is '+r.relationship)+' SMA '+b);
+ add(result,'p','Previous · '+line(r.previous));add(result,'p','Latest · '+line(r.latest));
+ add(result,'h3','Earlier crossovers');
+ const older=r.history.filter(e=>e.latest.day!==r.as_of);
+ if(!older.length)add(result,'p','No earlier crossover after warm-up.');
+ const list=add(result,'ul','');for(const e of older)add(list,'li',e.event+' · '+line(e.latest));
+ result.hidden=false;result.scrollIntoView({block:'nearest'})
+ }catch(e){if(id===revision)message.textContent=e.message}
+}
+form.onsubmit=e=>{e.preventDefault();run(false)};
+document.querySelector('#example').onclick=()=>run(true)
+</script></main></html>

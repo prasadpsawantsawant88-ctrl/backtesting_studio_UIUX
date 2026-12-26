@@ -1,6 +1,6 @@
 # Backtesting Studio UI preview
 
-A standalone copy of the original Next.js interface for reviewing navigation, typography and layout. This repository is independent of the Python application. All financial outputs are synthetic examples.
+The deployed Next.js interface uses synthetic examples. The independent [local Python review](service/README.md) can evaluate a historical CSV with the original compiler. See the [integration audit](docs/PHASE_8.md) for the rollout plan.
 
 ## Deploy on Vercel
 
