@@ -199,4 +199,4 @@ Keep: preserved sort on return, Back to scan, dashboard indicator values, no-pur
 - Added `app/not-found.tsx`; money uses `money()` for negatives.
 
 ## Recommended Next Step
-Stop here. Phase 8 needs the user's go-ahead and the decisions listed in the audit.
+Phase 8 audit completed against fb5ed09. Read docs/PHASE_8.md for scope, parity gaps and release gates. Next is an isolated Python daily evaluation with manual input. No production data source has been approved.
